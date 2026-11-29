@@ -20,6 +20,7 @@ import type { RecordingRecord } from '../video/store.ts';
 import type { VideoRecordingState } from '../video/ui.ts';
 import type { RunGroup } from './group.ts';
 
+import { formatDuration } from '../shared/duration.ts';
 import { noop } from '../shared/noop.ts';
 import {
   KEPT_STATS_GAMES,
@@ -34,7 +35,6 @@ import {
 import {
   CONFIRM_MILLISECONDS,
   downloadBlob,
-  formatDuration,
   formatMegabytes,
   recordingFile
 } from '../video/ui.ts';

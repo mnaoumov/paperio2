@@ -24,6 +24,7 @@ import type {
 import type { Point } from './plane.ts';
 
 import { worldToScreen } from '../camera-map.ts';
+import { formatDuration } from '../shared/duration.ts';
 import { AUTOPILOT_MODES } from './driver.ts';
 import { FULL_TURN } from './plane.ts';
 import { ShowcaseCamera } from './showcase.ts';
@@ -46,8 +47,6 @@ const READOUT_INTERVAL_MILLISECONDS = 250;
 /** How long the results of a demo round show before the next round starts by itself. */
 const DEMO_RESTART_SECONDS = 5;
 const MILLISECONDS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
-const SECONDS_DIGITS = 2;
 const PERCENT_SCALE = 100;
 const PERCENT_DIGITS = 2;
 const HUD_Z_INDEX = 1001;
@@ -134,8 +133,7 @@ export function AutopilotHud({ api, inGame, state }: AutopilotHudProps): null | 
     const game = autopilot.game;
     function update(): void {
       const player = game.player;
-      const seconds = Math.max(0, Math.floor((game.clock.now() - game.startTime) / MILLISECONDS_PER_SECOND));
-      const time = `${String(Math.floor(seconds / SECONDS_PER_MINUTE))}:${String(seconds % SECONDS_PER_MINUTE).padStart(SECONDS_DIGITS, '0')}`;
+      const time = formatDuration(game.clock.now() - game.startTime);
       const percent = player ? `${(player.percent * PERCENT_SCALE).toFixed(PERCENT_DIGITS)}%` : '-';
       const leader = showcase?.leader;
       const watching = leader && leader !== player ? ` · watching ${leader.name} ${(leader.percent * PERCENT_SCALE).toFixed(PERCENT_DIGITS)}%` : '';

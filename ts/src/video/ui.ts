@@ -30,6 +30,7 @@ import type {
 } from './recorder.ts';
 import type { RecordingRecord } from './store.ts';
 
+import { formatDuration } from '../shared/duration.ts';
 import { ExportCache } from './export-cache.ts';
 import { exportRecording } from './export.ts';
 import {
@@ -62,9 +63,6 @@ const TICK_MILLISECONDS = 500;
 const HUD_Z_INDEX = 1001;
 const BYTES_PER_MEGABYTE = 1_048_576;
 const MILLISECONDS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
-const MINUTES_PER_HOUR = 60;
-const TIME_PART_DIGITS = 2;
 const SUPPORT_PROBE_WIDTH = 1280;
 const SUPPORT_PROBE_HEIGHT = 720;
 const SUPPORT_PROBE_FPS = 30;
@@ -149,16 +147,6 @@ export function downloadBlob(blob: Blob, fileName: string): void {
  */
 export function exportAudio(setting: VideoAudioSetting): ExportRecordingOptions {
   return { effects: setting === 'all' || setting === 'effects', music: setting === 'all' || setting === 'music' };
-}
-
-export function formatDuration(milliseconds: number): string {
-  const totalSeconds = Math.max(0, Math.floor(milliseconds / MILLISECONDS_PER_SECOND));
-  const seconds = totalSeconds % SECONDS_PER_MINUTE;
-  const totalMinutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
-  const minutes = totalMinutes % MINUTES_PER_HOUR;
-  const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
-  const tail = String(seconds).padStart(TIME_PART_DIGITS, '0');
-  return hours > 0 ? `${String(hours)}:${String(minutes).padStart(TIME_PART_DIGITS, '0')}:${tail}` : `${String(minutes)}:${tail}`;
 }
 
 export function formatMegabytes(bytes: number): string {

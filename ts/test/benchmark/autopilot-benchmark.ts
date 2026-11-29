@@ -60,6 +60,7 @@ import type {
   SituationKind
 } from './situation.ts';
 
+import { formatDuration } from '../../src/shared/duration.ts';
 import {
   launchBrowser,
   openVariant
@@ -469,8 +470,7 @@ async function dumpWhiteboxShots(page: Page, directory: string): Promise<void> {
 }
 
 function formatTime(seconds: number): string {
-  const whole = Math.round(seconds);
-  return `${String(Math.floor(whole / SECONDS_PER_MINUTE))}:${String(whole % SECONDS_PER_MINUTE).padStart(SECONDS_DIGITS, '0')}`;
+  return formatDuration(Math.round(seconds) * MILLISECONDS_PER_SECOND);
 }
 
 /**
