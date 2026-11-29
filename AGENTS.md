@@ -560,6 +560,13 @@ when one changes).
 - **Frame times** come from `game.metrics` (`updateMetrics`), on the game clock, taken once per metric object.
 - **The commit** in the header is `BUILD_COMMIT`, which `build.mjs` defines from `git rev-parse --short HEAD` (`null`
   outside a checkout).
+- **File names and the time zone** (format 4, 2026-11-29): both download names (`statsFileName`, `recordingFileName`)
+  take their stamp from `shared/local-time.ts`'s `localStamp`, on the LOCAL clock, and the header records
+  `timeZone` and `utcOffsetMinutes` from `localTimeZone` beside the UTC `startedAt`. Local is whatever zone the
+  browser reports: the owner's win of 2026-11-25 23:28 (UTC-6) was named `paperio2-2026-11-26-0528`, the UTC clock,
+  though the code read local time then too, so that browser reported UTC to the page (a fingerprinting defence or a
+  time-zone override). No page can see past that. A header with `timeZone: "UTC"` says it happened again.
+  `local-time.test.ts` pins the zone with `vi.stubEnv('TZ', ...)`.
 
 ## Enemy modes
 

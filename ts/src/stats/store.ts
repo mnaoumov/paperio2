@@ -11,6 +11,7 @@ import {
   createDatabaseConnection,
   requestResult as result
 } from '../shared/idb-connection.ts';
+import { localStamp } from '../shared/local-time.ts';
 
 export interface StatsGameRecord {
   /** The run's id, which its recordings carry as `runId` (see `runs/run-id.ts`). */
@@ -36,7 +37,6 @@ export const KEPT_STATS_GAMES = 20;
 const DATABASE_NAME = 'paperio2-stats';
 const DATABASE_VERSION = 1;
 const GAMES = 'games';
-const DATE_PART_DIGITS = 2;
 
 const connection = createDatabaseConnection({
   name: DATABASE_NAME,
@@ -107,12 +107,7 @@ export async function setStatsGameKeep(id: string, keep: boolean): Promise<void>
  * @returns The name.
  */
 export function statsFileName(startedAt: number): string {
-  const date = new Date(startedAt);
-  return `paperio2-${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}.jsonl`;
-}
-
-function pad(value: number): string {
-  return String(value).padStart(DATE_PART_DIGITS, '0');
+  return `paperio2-${localStamp(startedAt)}.jsonl`;
 }
 
 /**

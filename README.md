@@ -146,8 +146,9 @@ itself when the run ends or the browser's storage is nearly full.
 - **Where the takes are:** in the browser (IndexedDB), written as they are
   encoded, so they survive a reload. The menu's **Recordings** panel lists each
   take with its thumbnail, date, length and size, and has **Play** (a preview in
-  the page), **Download** (`paperio2-<yyyy-mm-dd-hhmm>.mp4`; the take stays
-  listed) and **Delete** (click it twice). Its footer shows the space used and
+  the page), **Download** (`paperio2-<yyyy-mm-dd-hhmm>.mp4`, by the start time
+  in the time zone your browser reports; the take stays listed) and **Delete**
+  (click it twice). Its footer shows the space used and
   left. A take cut short by a reload, a crash or a closed tab is listed as
   _recovered_ the next time the page loads, and plays like any other.
 - **Browsers:** it needs WebCodecs and a secure page (https, or localhost). It
@@ -455,12 +456,13 @@ video and its data are never apart:
   so (**Delete all except kept**) when some are; **Download all data** puts
   every log in one file.
 
-A log is a text file, `paperio2-<yyyy-mm-dd-hhmm>.jsonl`, with one
-JSON object per line:
+A log is a text file, `paperio2-<yyyy-mm-dd-hhmm>.jsonl`, named by the start
+time in the time zone your browser reports, with one JSON object per line:
 
 - a `header`: the build and commit, the enemy settings, who started the run
-  (`human`, `whitebox` or `blackbox`), the seed and the window
-  size;
+  (`human`, `whitebox` or `blackbox`), the seed, the window size, the start
+  time in UTC (`startedAt`) and the time zone the browser reported with its
+  offset from UTC (`timeZone`, `utcOffsetMinutes`);
 - a `sample` every 250 ms of game time: your share of the arena (`pct`), your
   rank, your trail's length, where your head is and whether that is your own
   ground, open ground or an enemy's (`zone`), who steered, and the frames since
