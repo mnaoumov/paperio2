@@ -22,6 +22,7 @@ import type {
   StoredDecoderConfig
 } from './store.ts';
 
+import { localStamp } from '../shared/local-time.ts';
 import { addTakeAudio } from './audio-mix.ts';
 import { readChunks } from './store.ts';
 
@@ -30,7 +31,6 @@ const NO_AUDIO: ExportRecordingOptions = { effects: false, music: false };
 
 /** What a download's audio track carries. */
 export type ExportRecordingOptions = AddTakeAudioOptions;
-const DATE_PART_DIGITS = 2;
 
 /**
  * Collects the muxer's positioned writes into blob parts. The muxer writes in order except for a few header fields it
@@ -139,11 +139,7 @@ export async function exportRecording(record: RecordingRecord, audio: ExportReco
  * @returns The name.
  */
 export function recordingFileName(startedAt: number): string {
-  const date = new Date(startedAt);
-  function pad(value: number): string {
-    return String(value).padStart(DATE_PART_DIGITS, '0');
-  }
-  return `paperio2-${String(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}.mp4`;
+  return `paperio2-${localStamp(startedAt)}.mp4`;
 }
 
 function toDecoderConfig(config: StoredDecoderConfig): VideoDecoderConfig {

@@ -60,6 +60,8 @@ const HEADER: StatsHeaderInput = {
   pilot: 'human',
   seed: null,
   startedAt: '2026-10-22T00:00:00.000Z',
+  timeZone: 'America/Mexico_City',
+  utcOffsetMinutes: -360,
   viewport: { devicePixelRatio: 1, height: 720, width: 1280 }
 };
 
@@ -129,7 +131,7 @@ describe('StatsLog', () => {
       frame(game);
     }
     const lines = parse(log.finish());
-    expect(lines[0]).toMatchObject({ format: 3, pilot: 'human', sampleMilliseconds: 250, type: 'header' });
+    expect(lines[0]).toMatchObject({ format: 4, pilot: 'human', sampleMilliseconds: 250, timeZone: 'America/Mexico_City', type: 'header', utcOffsetMinutes: -360 });
     const samples = lines.filter((line: StatsLine) => line.type === 'sample');
     expect(samples.length).toBe(4);
     expect(samples[0]).toMatchObject({ pct: 1, rank: 2, steer: 'human', units: 2, x: 10, y: 21, zone: 'own' });

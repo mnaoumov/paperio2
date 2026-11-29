@@ -7,7 +7,7 @@
  */
 
 /** Bumped whenever a line's shape changes, so a reader can tell old logs apart. */
-export const STATS_FORMAT_VERSION = 3;
+export const STATS_FORMAT_VERSION = 4;
 
 /** Game time between two samples, in milliseconds. */
 export const STATS_SAMPLE_MILLISECONDS = 250;
@@ -124,9 +124,16 @@ export interface StatsHeaderLine {
   readonly pilot: string;
   readonly sampleMilliseconds: number;
   readonly seed: null | string;
-  /** ISO time the log started. */
+  /** ISO time the log started, in UTC (ends in `Z`). */
   readonly startedAt: string;
+  /**
+   * The IANA time zone the browser reported to the page (`America/Mexico_City`), or `null` when it gave none. The file
+   * names follow it, so a browser that reports `UTC` to hide the real zone names its files by the UTC clock.
+   */
+  readonly timeZone: null | string;
   readonly type: 'header';
+  /** The page's local time minus UTC when the log started, in minutes (`-360` for UTC-6). */
+  readonly utcOffsetMinutes: number;
   readonly viewport: StatsViewport;
 }
 

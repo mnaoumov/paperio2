@@ -45,6 +45,7 @@ import {
   decodeSave,
   encodeSave
 } from './save-format.ts';
+import { localTimeZone } from './shared/local-time.ts';
 import { now } from './shared/math-utils.ts';
 import {
   captureSnapshot,
@@ -152,13 +153,15 @@ export function createGameApi(config: Config, language: Language, createSkinMana
     };
     gameApi.createStatsLog = (pilot: string): StatsLog => {
       const { game } = gameApi;
+      const startedAt = Date.now();
       return new StatsLog(game, {
         build: game.build,
         commit: typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null,
         enemies: enemySettings,
         pilot,
         seed: gameApi.seed,
-        startedAt: new Date().toISOString(),
+        startedAt: new Date(startedAt).toISOString(),
+        ...localTimeZone(startedAt),
         viewport: { devicePixelRatio: window.devicePixelRatio, height: window.innerHeight, width: window.innerWidth }
       }, () => game.autopilot instanceof Autopilot && game.autopilot.engaged ? 'pilot' : 'human');
     };
