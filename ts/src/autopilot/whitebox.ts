@@ -194,6 +194,14 @@ const WALL_CONTACT = 1.5;
  * through {@link guardWallTurn}.
  */
 const WALL_MARGIN = -20;
+/**
+ * Border preference (experiment): a loop's ground within {@link BORDER_BAND} of the wall counts this much extra in its
+ * score, so of two loops that take ground equally fast the one that keeps the territory against the wall wins. Ground on
+ * the wall has fewer sides an enemy can come in from. The gain itself is not weighted.
+ */
+const BORDER_PREFERENCE = 1;
+/** How far from the wall ground counts as border ground for {@link BORDER_PREFERENCE}. */
+const BORDER_BAND = 100;
 /** Pressed against the wall, a slide that must not reverse keeps the heading this far from the outward normal. */
 const WALL_HOLD_ANGLE = 0.3;
 /** Spacing of the waypoints that follow the wall's arc. */
@@ -1474,7 +1482,7 @@ function findWayHome(situation: Situation): Point[] {
   return best?.path ?? (nearest ? [nearest] : []);
 }
 
-function gainCells(shape: readonly Point[], raster: Raster, center: Point, radius: number): number {
+function gainCells(shape: readonly Point[], raster: Raster, center: Point, radius: number, innerRadius = 0): number {
   const { cellSize, columns, own, rows } = raster;
   let minX = Infinity;
   let minY = Infinity;
@@ -1497,7 +1505,8 @@ function gainCells(shape: readonly Point[], raster: Raster, center: Point, radiu
         continue;
       }
       const cell = { x: (column + HALF) * cellSize, y: (row + HALF) * cellSize };
-      if (distance(cell, center) < radius && pointInPolygon(cell, shape)) {
+      const away = distance(cell, center);
+      if (away < radius && away >= innerRadius && pointInPolygon(cell, shape)) {
         gain++;
       }
     }
@@ -1909,7 +1918,8 @@ function rankCandidates(context: PlanContext, estimates: Estimate[]): Candidate[
   const ranked = estimates.map((estimate) => ({ estimate, score: estimate.gain * cellArea / estimate.seconds })).sort((a, b) => b.score - a.score);
   return ranked.slice(0, EXACT_CANDIDATES).map(({ estimate }) => {
     const gain = estimate.exact ? estimate.gain : gainCells(estimate.shape, raster, center, radius);
-    return { check: estimate.check, gain, score: gain * cellArea / estimate.seconds, waypoints: estimate.waypoints };
+    const border = gainCells(estimate.shape, raster, center, radius, radius - BORDER_BAND);
+    return { check: estimate.check, gain, score: (gain + BORDER_PREFERENCE * border) * cellArea / estimate.seconds, waypoints: estimate.waypoints };
   }).sort((a, b) => b.score - a.score);
 }
 
