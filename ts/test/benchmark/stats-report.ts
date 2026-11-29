@@ -30,6 +30,8 @@ import type {
   StatsSampleLine
 } from '../../src/stats/format.ts';
 
+import { formatDuration } from '../../src/shared/duration.ts';
+
 interface Game {
   readonly end: null | StatsEndLine;
   readonly events: readonly StatsEventLine[];
@@ -48,7 +50,6 @@ interface ParsedGame {
 
 const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
-const SECONDS_DIGITS = 2;
 const MEDIAN_DIVISOR = 2;
 const PERCENT_DIGITS = 2;
 const PERCENT_SCALE = 100;
@@ -160,8 +161,7 @@ function formatHeading(radians: number): string {
 }
 
 function formatTime(seconds: number): string {
-  const whole = Math.round(seconds);
-  return `${String(Math.floor(whole / SECONDS_PER_MINUTE))}:${String(whole % SECONDS_PER_MINUTE).padStart(SECONDS_DIGITS, '0')}`;
+  return formatDuration(Math.round(seconds) * MILLISECONDS_PER_SECOND);
 }
 
 async function listFiles(path: string): Promise<string[]> {

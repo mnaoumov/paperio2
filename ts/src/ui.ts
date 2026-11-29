@@ -72,6 +72,7 @@ import {
   writeSave
 } from './save-format.ts';
 import { DAYS_IN_YEAR } from './scoring.ts';
+import { formatDuration } from './shared/duration.ts';
 import { noop } from './shared/noop.ts';
 import {
   canCaptureSnapshot,
@@ -93,8 +94,6 @@ export interface Ref<T> {
 export const LanguageContext = createContext<Language | undefined>(undefined);
 export const TIP_ROTATION_INTERVAL_MS = 3000;
 export const PERCENT_DECIMAL_PLACES = 2;
-export const PLAYTIME_ISO_START_INDEX = 14;
-export const PLAYTIME_ISO_END_INDEX = -5;
 export interface TipsProps {
   messages: string[];
 }
@@ -567,15 +566,6 @@ export function writePracticeMode(practiceMode: boolean): void {
     // A blocked storage only means the toggle is not remembered.
   }
 }
-export function formatPlaytime(milliseconds: number): string {
-  const totalSeconds = Math.max(0, Math.floor(milliseconds / MILLISECONDS_PER_SECOND));
-  const minutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
-  const seconds = totalSeconds % SECONDS_PER_MINUTE;
-  return `${String(minutes)}:${String(seconds).padStart(SECONDS_DIGITS, '0')}`;
-}
-const MILLISECONDS_PER_SECOND = 1000;
-const SECONDS_DIGITS = 2;
-const SECONDS_PER_MINUTE = 60;
 export interface PracticeMenuProps {
   loadSave: (id: string) => void;
   menuMessage: string;
@@ -667,7 +657,7 @@ export function PracticeMenu({
               whiteSpace: 'nowrap'
             },
             title: save.name
-          }, `${save.name} (${formatPlaytime(save.playtime)})`),
+          }, `${save.name} (${formatDuration(save.playtime)})`),
           createElement(
             'span',
             {
@@ -1298,7 +1288,7 @@ export function ResultsScreen({
             }, `${bestScore.toFixed(PERCENT_DECIMAL_PLACES)}%`),
             createElement('div', {
               class: 'slider-3'
-            }, new Date(results.time).toISOString().slice(PLAYTIME_ISO_START_INDEX, PLAYTIME_ISO_END_INDEX)),
+            }, formatDuration(results.time, { padMinutes: true })),
             createElement('div', {
               class: 'slider-4'
             }, results.kills)
