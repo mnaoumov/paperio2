@@ -239,7 +239,7 @@ farthest from that unit, for up to 20 seconds. It cuts a unit's trail where the
 trail lies across its own ground, and it counts only ground joined to the
 territory it left from as home, so a bot wearing its skin does not read as home.
 
-The whitebox's growth over those 16 one-hour runs, against eight games a skilled
+The whitebox's growth over those 16 one-hour runs, against nine games a skilled
 human played by hand with the default settings. The human rows give the median
 and, in brackets, the best share over the games still alive at each mark, and
 how many games that was:
@@ -247,8 +247,8 @@ how many games that was:
 | | 1:00 | 2:00 | 3:00 | 5:00 | 10:00 | 15:00 | 30:00 | 60:00 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Whitebox | 4.3% | 7.9% | 11.6% | 19.4% | 32.2% | 39.7% | 53.3% | 57.5% |
-| Human | 3.1% (4.5%) | 7.6% (11.1%) | 12.3% (14.9%) | 20.9% (29.1%) | 36.6% (41.0%) | 49.6% (52.6%) | | |
-| Human games alive | 8 | 8 | 8 | 7 | 6 | 2 | 0 | 0 |
+| Human | 3.2% (4.5%) | 7.6% (11.1%) | 11.4% (14.9%) | 20.3% (29.1%) | 35.8% (41.0%) | 46.7% (52.6%) | 62.2% | 89.9% |
+| Human games alive | 9 | 9 | 9 | 8 | 7 | 3 | 1 | 1 |
 
 Five of the human's games were screen recordings made on 2026-11-02 to 05, read
 from the share the game shows in its corner. They ended at 46.5% (12:46), 41.0%
@@ -268,11 +268,23 @@ only human game past 17:17: it held 3.1% at 1:00, 20.9% at 5:00, 41.0% at 10:00,
 73.1% (25:56), ranked first with 60 kills, when a bot cut its trail 1.9 s after
 it left home onto another player's ground.
 
-The whitebox is ahead of the human's median at one minute and behind it from
-three minutes on: by 10 minutes the human holds 36.6% against its 32.2%, and by
-15 minutes 49.6% against 39.7%. It survives far longer: 12 of its 16 runs were
-alive at the hour, and only one human game passed 18 minutes, ending at 25:56.
-It has not won yet; its best one-hour run held 92.0%.
+The ninth game, played on 2026-11-26 and also read from the stats log, is the
+first human win, and it is the bar a pilot has to beat: 100% at 66:32, ranked
+first from 1:25 on, with 134 kills and 1,776 captures. It held 3.8% at 1:00,
+19.7% at 5:00, 32.3% at 10:00, 41.2% at 15:00, 62.2% at 30:00 and 89.9% at
+60:00, and reached 50% at 19:21 and 90% at 60:11. Its trips out of its ground
+were short: a median of 1.0 s and a trail of 84, and none longer than 7.3 s.
+Enemies took back about 55% of what it captured, over 773 bites, so most of a
+win is out-capturing that loss. 81 of its 134 kills were enemies whose trail it
+cut while it stood in its own ground.
+
+The whitebox is ahead of the human's median up to three minutes and behind it
+from five minutes on: by 10 minutes the human holds 35.8% against its 32.2%, by
+15 minutes 46.7% against 39.7%, and the one human game alive at the hour held
+89.9% against its 57.5%. The whitebox survives more often: 12 of its 16 runs
+were alive at the hour, and only two human games passed 18 minutes, one ending
+at 25:56 and the other winning at 66:32. It has not won yet; its best one-hour
+run held 92.0%.
 
 The whitebox predicts a bot's capture the way the engine closes it, along the
 bot's base outline from wherever the bot can still re-enter it, not by a straight
