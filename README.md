@@ -6,6 +6,22 @@ A self-contained copy of the browser game from [Paper.io 2](https://paperio.site
 analytics or servers. It runs entirely client-side (JavaScript + Canvas) with AI
 bots — there is **no server-side game logic**, so it also works with no network.
 
+<!-- markdownlint-disable MD033 -->
+
+<a href="https://github.com/mnaoumov/paperio2/blob/HEAD/images/screenshots/screenshot-desktop-1.png"><img src="images/screenshots/screenshot-desktop-1.png" alt="The demo autopilot out on a trail between bot territories" width="600"></a>
+
+<details>
+<summary>More screenshots</summary>
+
+<div>
+<a href="https://github.com/mnaoumov/paperio2/blob/HEAD/images/screenshots/screenshot-desktop-2.png"><img src="images/screenshots/screenshot-desktop-2.png" alt="The whitebox pilot's overlay: its planned loop and the nearest bot's reach" width="600"></a>
+<a href="https://github.com/mnaoumov/paperio2/blob/HEAD/images/screenshots/screenshot-desktop-3.png"><img src="images/screenshots/screenshot-desktop-3.png" alt="The menu with Extras open: sound, demo pilot, enemy modes, racing and practice" width="600"></a>
+</div>
+
+</details>
+
+<!-- markdownlint-enable MD033 -->
+
 ## Play it online
 
 Live demo (GitHub Pages): **[Play Paper.io 2](https://mnaoumov.dev/paperio2/)**
@@ -643,3 +659,11 @@ Last searched for similar projects on 2026-11-25.
 Open issues through the [issue forms](https://github.com/mnaoumov/paperio2/issues/new/choose), not as blank issues.
 
 Filing from the CLI or the API (`gh issue create --body`, or an AI agent filing for you) skips the form, and `gh issue create --template` cannot load an issue form. In that case, open the matching form in [`.github/ISSUE_TEMPLATE/`](https://github.com/mnaoumov/paperio2/tree/HEAD/.github/ISSUE_TEMPLATE), copy every field as a `### <label>` heading in the form's order, and fill in each one. Always state the version you used and your operating system.
+
+## Support
+
+<!-- markdownlint-disable MD033 -->
+
+<a href="https://www.buymeacoffee.com/mnaoumov" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60" width="217"></a>
+
+<!-- markdownlint-enable MD033 -->
