@@ -3,7 +3,10 @@
 // obfuscated `app2.js`. Drop the output in place of `app2.js` (served over
 // HTTP) to run the game off this readable reconstruction.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import {
+  readFileSync,
+  writeFileSync
+} from 'node:fs';
 
 import { build } from 'esbuild';
 
@@ -51,3 +54,7 @@ await build({
   legalComments: 'none',
   logLevel: 'info'
 });
+
+// The deployed build's commit, which a page left open reads to learn that a newer build is out
+// (`src/update/check.ts`), without refetching the bundle. `pages.yml` deploys it beside `app2.js`.
+writeFileSync('dist/build.json', `${JSON.stringify({ commit: commit ?? null })}\n`);

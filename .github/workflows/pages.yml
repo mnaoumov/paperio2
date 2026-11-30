@@ -47,6 +47,7 @@ jobs:
           git archive HEAD -- . ':!ts' ':!.github' | tar -x -C _site
           mkdir -p _site/ts/dist
           cp ts/dist/app2.js _site/ts/dist/app2.js
+          cp ts/dist/build.json _site/ts/dist/build.json
           cmp app2.js _site/app2.js
 
       # The same scenarios as CI, played against the assembled artifact rather than the repository.

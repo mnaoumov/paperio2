@@ -50,6 +50,12 @@ leaves it paused until you resume. Nothing time-based in the game moves while it
 is paused, so a resumed game carries on exactly where it stopped. The original
 (`?original`) has no pause.
 
+A new round starts without reloading the page, so a tab left open keeps the
+version it loaded. The reconstruction checks for a newer deployed version each
+time the menu or the results screen opens, and when you come back to the tab
+there. If there is one, a **New version - reload** button appears at the top of
+the screen. It never appears during a round.
+
 The reconstruction also has a **practice mode**, with checkpoints in the manner of
 Geometry Dash. Turn it on with the menu's Practice button. A checkpoint is then
 taken every 10 seconds of play, wherever you are, out on a trail too, and when
