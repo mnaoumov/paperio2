@@ -57,6 +57,10 @@ import {
   findDefaultLanguage,
   list3
 } from './i18n.ts';
+import {
+  readMinimapEnemies,
+  writeMinimapEnemies
+} from './minimap-enemies.ts';
 import { Practice } from './practice.ts';
 import {
   forgetRecordingMode,
@@ -251,6 +255,7 @@ export interface MenuScreenProps {
   ghost: GhostRaceState;
   loadSave: (id: string) => void;
   menuMessage: string;
+  minimapEnemies: boolean;
   nickName: string;
   playable: boolean;
   practiceMode: boolean;
@@ -261,6 +266,7 @@ export interface MenuScreenProps {
   route: Dispatch<string>;
   saves: readonly SaveSummary[];
   setLanguage: Dispatch<Language | undefined>;
+  setMinimapEnemies: (minimapEnemies: boolean) => void;
   setNickName: Dispatch<string>;
   setPracticeMode: (practiceMode: boolean) => void;
   setRecordingAdditions: (recordingAdditions: boolean) => void;
@@ -279,12 +285,14 @@ export function MenuScreen({
   ghost,
   loadSave,
   menuMessage,
+  minimapEnemies,
   nickName,
   practiceMode,
   recordingAdditions,
   removeSave,
   route,
   saves,
+  setMinimapEnemies,
   setNickName,
   setPracticeMode,
   setRecordingAdditions,
@@ -309,10 +317,12 @@ export function MenuScreen({
     ghost,
     loadSave,
     menuMessage,
+    minimapEnemies,
     practiceMode,
     recordingAdditions,
     removeSave,
     saves,
+    setMinimapEnemies,
     setPracticeMode,
     setRecordingAdditions,
     stats,
@@ -450,10 +460,12 @@ interface ExtrasSectionsProps {
   ghost: GhostRaceState;
   loadSave: (id: string) => void;
   menuMessage: string;
+  minimapEnemies: boolean;
   practiceMode: boolean;
   recordingAdditions: boolean;
   removeSave: (id: string) => void;
   saves: readonly SaveSummary[];
+  setMinimapEnemies: (minimapEnemies: boolean) => void;
   setPracticeMode: (practiceMode: boolean) => void;
   setRecordingAdditions: (recordingAdditions: boolean) => void;
   stats: StatsLogState;
@@ -466,10 +478,12 @@ function renderExtrasSections({
   ghost,
   loadSave,
   menuMessage,
+  minimapEnemies,
   practiceMode,
   recordingAdditions,
   removeSave,
   saves,
+  setMinimapEnemies,
   setPracticeMode,
   setRecordingAdditions,
   stats,
@@ -495,7 +509,20 @@ function renderExtrasSections({
       }),
       createElement(EnemyMenu, {
         state: enemies
-      })
+      }),
+      createElement('button', {
+        'aria-pressed': minimapEnemies,
+        'class': minimapEnemies ? 'green' : 'orange',
+        'id': 'minimap-enemies-toggle',
+        'onClick': () => {
+          setMinimapEnemies(!minimapEnemies);
+        },
+        'style': {
+          marginTop: '4px'
+        },
+        'title': 'Off: the minimap shows only you, as in the original. On: it also shows every enemy\'s territory and head.',
+        'type': 'button'
+      }, `Enemies on minimap: ${minimapEnemies ? 'on' : 'off'}`)
     ),
     createElement(
       'div',
@@ -1499,7 +1526,12 @@ export function App({
   const ghost = useGhostRace(api, route, autopilot.autopilot);
   const stats = useStatsLog(api, route, autopilot.mode, runId);
   const [recordingAdditions, setRecordingAdditionsState] = useState(readRecordingAdditions);
+  const [minimapEnemies, setMinimapEnemiesState] = useState(readMinimapEnemies);
   const newerCommit = useUpdateCheck(route);
+  function setMinimapEnemies(nextMinimapEnemies: boolean): void {
+    writeMinimapEnemies(nextMinimapEnemies);
+    setMinimapEnemiesState(nextMinimapEnemies);
+  }
   function setPracticeMode(nextPracticeMode: boolean): void {
     writePracticeMode(nextPracticeMode);
     setPracticeModeState(nextPracticeMode);
@@ -1565,6 +1597,12 @@ export function App({
       api.game.recordingAdditions = recordingAdditions;
     }
   }, [recordingAdditions]);
+  // The API's config is there from boot, and every game reads it on each frame.
+  useEffect(() => {
+    if (api) {
+      api.config.minimapEnemies = minimapEnemies;
+    }
+  }, [minimapEnemies]);
   ensureNonNullable(api).startGame = (): void => {
     const element = document.getElementById('overlay');
     if (element) {
@@ -1647,6 +1685,7 @@ export function App({
             ghost,
             loadSave,
             menuMessage,
+            minimapEnemies,
             nickName,
             playable,
             practiceMode,
@@ -1657,6 +1696,7 @@ export function App({
             route: setRoute,
             saves,
             setLanguage,
+            setMinimapEnemies,
             setNickName,
             setPracticeMode,
             setRecordingAdditions,
