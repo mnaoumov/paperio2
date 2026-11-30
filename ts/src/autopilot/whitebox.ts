@@ -36,6 +36,7 @@ import {
   subtract,
   THREE_EIGHTHS_TURN
 } from './plane.ts';
+import { measureLoss } from './split.ts';
 
 /** Plans a loop from its input and calls back with it, now or later. */
 export type LoopPlanner = (input: PlanInput, answer: (plan: null | PlannedLoop) => void) => void;
@@ -273,6 +274,10 @@ const SWEEP_COOLDOWN_UPDATES = 1800;
 const HOME_CUT_DEPTH = 30;
 /** A trail through the player's own base is cut within this distance. */
 const ATTACK_RANGE_AT_HOME = 700;
+/** The grid the losses are measured on, for the stats, and the smallest loss counted, as a share of the arena. */
+const LOSS_SAMPLE_SPACING = 8;
+const LOSS_EVENT_SHARE = 0.0001;
+const PERCENT = 100;
 /** The pilot must reach the trail in this share of the time its owner needs to get home, less the margin. */
 const ATTACK_TIME_SHARE = 0.8;
 const ATTACK_MARGIN_SECONDS = 0.25;
@@ -431,13 +436,41 @@ export class WhiteboxPilot {
    */
   public planner: LoopPlanner | null = null;
   /** Counts of what the pilot decided, for the benchmark's report. */
-  public readonly stats = { aborts: 0, attacks: 0, attackUpdates: 0, holdUpdates: 0, homeUpdates: 0, loops: 0, outUpdates: 0, replans: 0, returnUpdates: 0, selfAborts: 0, surroundCuts: 0, surroundEscapes: 0, surrounds: 0, sweepUpdates: 0, victimsInRange: 0, victimsTooFar: 0, victimsUnsafe: 0 };
+  public readonly stats = {
+    aborts: 0,
+    attacks: 0,
+    attackUpdates: 0,
+    holdUpdates: 0,
+    homeUpdates: 0,
+    loops: 0,
+    /** Losses seen, the share of the arena they took in percent, and the part of that no other unit took. */
+    lossEvents: 0,
+    lostPercent: 0,
+    /** The largest single neutral loss, and the neutral share lost while the player was out of its base. */
+    maxNeutralPercent: 0,
+    neutralOutPercent: 0,
+    neutralPercent: 0,
+    outUpdates: 0,
+    replans: 0,
+    returnUpdates: 0,
+    selfAborts: 0,
+    surroundCuts: 0,
+    surroundEscapes: 0,
+    surrounds: 0,
+    sweepUpdates: 0,
+    victimsInRange: 0,
+    victimsTooFar: 0,
+    victimsUnsafe: 0
+  };
 
   public get debug(): WhiteboxDebug {
     return { loop: this.loop, phase: this.phase, target: this.target, threat: this.threat };
   }
 
+  /** The base's outline and area on the last update, for the loss stats only. */
+  private lastOutline: null | readonly Point[] = null;
   private lastPosition: null | Point = null;
+  private lastSquare = 0;
   private loop: null | readonly Point[] = null;
   private loopCheck: LoopCheck | null = null;
   private phase: WhiteboxPhase = 'home';
@@ -540,6 +573,7 @@ export class WhiteboxPilot {
     if (!player || player.death) {
       this.reset();
       this.lastPosition = null;
+      this.lastOutline = null;
       return null;
     }
     const position = toPoint(player.position);
@@ -558,6 +592,7 @@ export class WhiteboxPilot {
       position,
       trail
     };
+    this.measureLoss(situation);
     if (situation.inBase && (this.phase === 'out' || this.phase === 'return')) {
       this.reset();
     }
@@ -809,6 +844,34 @@ export class WhiteboxPilot {
       this.loop = null;
     }
     return waypoint;
+  }
+
+  /**
+   * Counts the ground the base lost since the last update, and how much of it no other unit took: the far side of a
+   * split (see `split.ts`). It only reads, for the stats.
+   *
+   * @param situation - What the update knows.
+   */
+  private measureLoss(situation: Situation): void {
+    const { game, outline, player } = situation;
+    const square = player.base.square;
+    const before = this.lastOutline;
+    const dropped = before !== null && this.lastSquare - square >= game.square * LOSS_EVENT_SHARE;
+    this.lastOutline = outline;
+    this.lastSquare = square;
+    if (!dropped) {
+      return;
+    }
+    const others = game.units.filter((unit) => unit !== player && !unit.death).map((unit) => unit.base.polygon.simplify.map(toPoint));
+    const loss = measureLoss(before, outline, others, LOSS_SAMPLE_SPACING);
+    this.stats.lossEvents++;
+    this.stats.lostPercent += loss.lost / game.square * PERCENT;
+    const neutral = loss.neutral / game.square * PERCENT;
+    this.stats.neutralPercent += neutral;
+    this.stats.maxNeutralPercent = Math.max(this.stats.maxNeutralPercent, neutral);
+    if (!situation.inBase) {
+      this.stats.neutralOutPercent += neutral;
+    }
   }
 
   private nextWaypoint(situation: Situation, loop: readonly Point[]): null | Point {
