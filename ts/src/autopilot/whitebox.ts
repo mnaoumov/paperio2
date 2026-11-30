@@ -36,6 +36,10 @@ import {
   subtract,
   THREE_EIGHTHS_TURN
 } from './plane.ts';
+import {
+  measureLoss,
+  splitStake
+} from './split.ts';
 
 /** Plans a loop from its input and calls back with it, now or later. */
 export type LoopPlanner = (input: PlanInput, answer: (plan: null | PlannedLoop) => void) => void;
@@ -273,6 +277,22 @@ const SWEEP_COOLDOWN_UPDATES = 1800;
 const HOME_CUT_DEPTH = 30;
 /** A trail through the player's own base is cut within this distance. */
 const ATTACK_RANGE_AT_HOME = 700;
+/**
+ * Split defence: a trail that has run through the player's base costs, when its unit gets home, the whole part of the
+ * base on the far side of it from the player (see `split.ts`). With this on, home cuts are ranked by that stake when the
+ * player gets there in time, rather than nearest first.
+ */
+export const whiteboxOptions = { splitDefence: false };
+/** A stake of at least this share of the player's base may be cut this shallow and from any distance, in time. */
+const SPLIT_WIDE_SHARE = 0.1;
+const SPLIT_CUT_DEPTH = 10;
+/** Out on a loop, a stake of at least this share of the base sends the player home to defend it, when the unit is this far from home. */
+const SPLIT_RETURN_SHARE = 0.25;
+const SPLIT_RETURN_MIN_SECONDS = 1.5;
+/** The grid the losses are measured on, for the stats, and the smallest loss counted, as a share of the arena. */
+const LOSS_SAMPLE_SPACING = 8;
+const LOSS_EVENT_SHARE = 0.0001;
+const PERCENT = 100;
 /** The pilot must reach the trail in this share of the time its owner needs to get home, less the margin. */
 const ATTACK_TIME_SHARE = 0.8;
 const ATTACK_MARGIN_SECONDS = 0.25;
@@ -408,11 +428,15 @@ interface VictimChoice {
   /** Whether its trail runs through or right along the player's base, which outranks any other victim. */
   readonly home: boolean;
   readonly seconds: number;
+  /** The base the player keeps by cutting it in time (see `split.ts`), 0 for a chase or a cut that comes too late. */
+  readonly stake: number;
   readonly unit: Unit;
+  /** Whether only the split defence's wider reach found the cut. */
+  readonly wide: boolean;
 }
 
 /** Why the pilot cuts its victim's trail, which decides where it may follow it. */
-type VictimMode = 'chase' | 'home' | 'surround';
+type VictimMode = 'chase' | 'home' | 'split' | 'surround';
 
 /** A way home that the simulation approved, and how long it is. */
 interface WayHome {
@@ -431,13 +455,45 @@ export class WhiteboxPilot {
    */
   public planner: LoopPlanner | null = null;
   /** Counts of what the pilot decided, for the benchmark's report. */
-  public readonly stats = { aborts: 0, attacks: 0, attackUpdates: 0, holdUpdates: 0, homeUpdates: 0, loops: 0, outUpdates: 0, replans: 0, returnUpdates: 0, selfAborts: 0, surroundCuts: 0, surroundEscapes: 0, surrounds: 0, sweepUpdates: 0, victimsInRange: 0, victimsTooFar: 0, victimsUnsafe: 0 };
+  public readonly stats = {
+    aborts: 0,
+    attacks: 0,
+    attackUpdates: 0,
+    holdUpdates: 0,
+    homeUpdates: 0,
+    loops: 0,
+    /** Losses seen, the share of the arena they took in percent, and the part of that no other unit took. */
+    lossEvents: 0,
+    lostPercent: 0,
+    /** The largest single neutral loss, and the neutral share lost while the player was out of its base. */
+    maxNeutralPercent: 0,
+    neutralOutPercent: 0,
+    neutralPercent: 0,
+    outUpdates: 0,
+    replans: 0,
+    returnUpdates: 0,
+    selfAborts: 0,
+    /** Home cuts the split stake chose over the nearest one, ones only the wider split reach found, and returns to defend. */
+    splitDefences: 0,
+    splitReturns: 0,
+    splitWideCuts: 0,
+    surroundCuts: 0,
+    surroundEscapes: 0,
+    surrounds: 0,
+    sweepUpdates: 0,
+    victimsInRange: 0,
+    victimsTooFar: 0,
+    victimsUnsafe: 0
+  };
 
   public get debug(): WhiteboxDebug {
     return { loop: this.loop, phase: this.phase, target: this.target, threat: this.threat };
   }
 
+  /** The base's outline and area on the last update, for the loss stats only. */
+  private lastOutline: null | readonly Point[] = null;
   private lastPosition: null | Point = null;
+  private lastSquare = 0;
   private loop: null | readonly Point[] = null;
   private loopCheck: LoopCheck | null = null;
   private phase: WhiteboxPhase = 'home';
@@ -540,6 +596,7 @@ export class WhiteboxPilot {
     if (!player || player.death) {
       this.reset();
       this.lastPosition = null;
+      this.lastOutline = null;
       return null;
     }
     const position = toPoint(player.position);
@@ -558,11 +615,12 @@ export class WhiteboxPilot {
       position,
       trail
     };
+    this.measureLoss(situation);
     if (situation.inBase && (this.phase === 'out' || this.phase === 'return')) {
       this.reset();
     }
     // A cut from home never follows its trail out of the base: out there the player has a trail of its own to lose.
-    if (this.phase === 'attack' && (!this.isVictimValid() || (this.victimMode === 'home' && !situation.inBase))) {
+    if (this.phase === 'attack' && (!this.isVictimValid() || (isHomeCut(this.victimMode) && !situation.inBase))) {
       this.victim = null;
       this.phase = situation.inBase ? 'home' : 'return';
       this.loop = null;
@@ -595,15 +653,18 @@ export class WhiteboxPilot {
     if (this.victimMode === 'surround') {
       return this.surroundTarget(situation, victim);
     }
-    const home = inBase ? homeVictimPoint(situation, samplePath(trailPoints, ROUTE_SAMPLE_SPACING))?.point ?? null : null;
+    const wide = this.victimMode === 'split';
+    const sampled = samplePath(trailPoints, ROUTE_SAMPLE_SPACING);
+    const home = inBase ? homeVictimPoint(situation, sampled, wide ? SPLIT_CUT_DEPTH : HOME_CUT_DEPTH, wide ? Infinity : ATTACK_RANGE_AT_HOME)?.point ?? null : null;
+    const fromHome = isHomeCut(this.victimMode);
     // A cut chosen from home is never chased outside: out there its victim, which is no threat while it is the victim, can cut the player.
-    const point = this.victimMode === 'home' ? home : home ?? nearestPoint(position, trailPoints);
+    const point = fromHome ? home : home ?? nearestPoint(position, trailPoints);
     if (!point) {
       return null;
     }
     const past = add(point, scale(normalize(subtract(point, position)), ATTACK_OVERSHOOT));
     // A cut from home aims past the trail only as far as the base reaches, so the player does not slip out of it there.
-    return this.victimMode === 'home' && !pointInPolygon(past, situation.outline) ? point : past;
+    return fromHome && !pointInPolygon(past, situation.outline) ? point : past;
   }
 
   /**
@@ -642,7 +703,37 @@ export class WhiteboxPilot {
     return seconds;
   }
 
+  /**
+   * Out on a loop, a trail through the base whose unit would take a large part of it when home sends the player back,
+   * so it can cut that trail from inside. While the player is out it keeps the part its own trail started from.
+   *
+   * @param situation - What the update knows.
+   */
+  private checkSplits(situation: Situation): void {
+    const { game, outline, player, trail } = situation;
+    const start = trail[0];
+    if (!whiteboxOptions.splitDefence || this.phase !== 'out' || !start) {
+      return;
+    }
+    const baseArea = Math.abs(signedArea(outline));
+    const speed = game.config.unitSpeed;
+    for (const unit of game.units) {
+      if (unit === player || unit.death || unit.in === unit.base || homeSeconds(unit, speed) < SPLIT_RETURN_MIN_SECONDS) {
+        continue;
+      }
+      const stake = splitStake(outline, [...unit.track.simplyline.map(toPoint), toPoint(unit.position)], start);
+      if (stake >= baseArea * SPLIT_RETURN_SHARE) {
+        this.phase = 'return';
+        this.victim = null;
+        this.returnPath = [];
+        this.stats.splitReturns++;
+        return;
+      }
+    }
+  }
+
   private checkThreats(situation: Situation): void {
+    this.checkSplits(situation);
     const { game, player, trail } = situation;
     const homePoint = nearestPoint(situation.position, situation.outline);
     const home = homePoint ? distance(homePoint, situation.position) : 0;
@@ -743,18 +834,21 @@ export class WhiteboxPilot {
 
   private lookForVictim(situation: Situation): void {
     const { game, inBase, player } = situation;
+    const baseArea = whiteboxOptions.splitDefence && inBase ? Math.abs(signedArea(situation.outline)) : 0;
     let best: null | VictimChoice = null;
+    let nearest: null | VictimChoice = null;
     for (const unit of game.units) {
       if (unit === player || unit.death || unit.in === unit.base) {
         continue;
       }
       const trailPoints = unit.track.simplyline.map(toPoint);
       if (inBase) {
-        // A trail run through the player's own base is about to take ground from it, and cutting it costs the player no
-        // time outside: the nearest such trail is cut first.
-        const home = homeVictimPoint(situation, samplePath(trailPoints, ROUTE_SAMPLE_SPACING));
-        if (home && (!best || !best.home || home.seconds < best.seconds)) {
-          best = { home: true, seconds: home.seconds, unit };
+        const home = homeChoice(situation, unit, trailPoints, baseArea);
+        if (home && !home.wide && (!nearest || home.seconds < nearest.seconds)) {
+          nearest = home;
+        }
+        if (home && isBetterHomeCut(home, best)) {
+          best = home;
         }
         if (best?.home) {
           continue;
@@ -762,14 +856,11 @@ export class WhiteboxPilot {
       }
       const seconds = this.chaseSeconds(situation, unit, trailPoints);
       if (seconds !== null && (!best || seconds < best.seconds)) {
-        best = { home: false, seconds, unit };
+        best = { home: false, seconds, stake: 0, unit, wide: false };
       }
     }
     if (best) {
-      this.victim = best.unit;
-      this.victimMode = best.home ? 'home' : 'chase';
-      this.phase = 'attack';
-      this.stats.attacks++;
+      this.takeVictim(best, nearest);
     }
   }
 
@@ -809,6 +900,34 @@ export class WhiteboxPilot {
       this.loop = null;
     }
     return waypoint;
+  }
+
+  /**
+   * Counts the ground the base lost since the last update, and how much of it no other unit took: the far side of a
+   * split. It only reads, for the stats.
+   *
+   * @param situation - What the update knows.
+   */
+  private measureLoss(situation: Situation): void {
+    const { game, outline, player } = situation;
+    const square = player.base.square;
+    const before = this.lastOutline;
+    const dropped = before !== null && this.lastSquare - square >= game.square * LOSS_EVENT_SHARE;
+    this.lastOutline = outline;
+    this.lastSquare = square;
+    if (!dropped) {
+      return;
+    }
+    const others = game.units.filter((unit) => unit !== player && !unit.death).map((unit) => unit.base.polygon.simplify.map(toPoint));
+    const loss = measureLoss(before, outline, others, LOSS_SAMPLE_SPACING);
+    this.stats.lossEvents++;
+    this.stats.lostPercent += loss.lost / game.square * PERCENT;
+    const neutral = loss.neutral / game.square * PERCENT;
+    this.stats.neutralPercent += neutral;
+    this.stats.maxNeutralPercent = Math.max(this.stats.maxNeutralPercent, neutral);
+    if (!situation.inBase) {
+      this.stats.neutralOutPercent += neutral;
+    }
   }
 
   private nextWaypoint(situation: Situation, loop: readonly Point[]): null | Point {
@@ -974,6 +1093,22 @@ export class WhiteboxPilot {
       this.stats.loops++;
     }
     return plan !== null;
+  }
+
+  private takeVictim(best: VictimChoice, nearest: null | VictimChoice): void {
+    if (best.wide) {
+      this.stats.splitWideCuts++;
+    } else if (best.home && nearest && best.unit !== nearest.unit) {
+      this.stats.splitDefences++;
+    }
+    this.victim = best.unit;
+    if (best.wide) {
+      this.victimMode = 'split';
+    } else {
+      this.victimMode = best.home ? 'home' : 'chase';
+    }
+    this.phase = 'attack';
+    this.stats.attacks++;
   }
 
   /**
@@ -1527,6 +1662,33 @@ function holdTarget(situation: Situation): Point {
 }
 
 /**
+ * A home cut of one unit's trail, run through the player's base: that costs the player no time outside. Without the
+ * split defence only the time to it counts. With it, the cut also carries its stake, the part of the base the unit
+ * would take when it gets home (see `split.ts`), when the player gets there in time; and a stake of at least
+ * {@link SPLIT_WIDE_SHARE} of the base may be cut shallower and farther, since a neck is narrow.
+ *
+ * @param situation - What the update knows.
+ * @param unit - The trail's owner.
+ * @param trailPoints - The trail's points.
+ * @param baseArea - The base's area, or 0 with the split defence off.
+ * @returns The choice, or `null` when there is no home cut.
+ */
+function homeChoice(situation: Situation, unit: Unit, trailPoints: readonly Point[], baseArea: number): null | VictimChoice {
+  const sampled = samplePath(trailPoints, ROUTE_SAMPLE_SPACING);
+  const stake = baseArea > 0 ? splitStake(situation.outline, [...trailPoints, toPoint(unit.position)], situation.position) : 0;
+  const deadline = homeSeconds(unit, situation.game.config.unitSpeed) * ATTACK_TIME_SHARE - ATTACK_MARGIN_SECONDS;
+  const home = homeVictimPoint(situation, sampled, HOME_CUT_DEPTH, ATTACK_RANGE_AT_HOME);
+  if (home) {
+    return { home: true, seconds: home.seconds, stake: home.seconds <= deadline ? stake : 0, unit, wide: false };
+  }
+  if (baseArea === 0 || stake < baseArea * SPLIT_WIDE_SHARE) {
+    return null;
+  }
+  const wide = homeVictimPoint(situation, sampled, SPLIT_CUT_DEPTH, Infinity);
+  return wide && wide.seconds <= deadline ? { home: true, seconds: wide.seconds, stake, unit, wide: true } : null;
+}
+
+/**
  * How soon a unit outside its base can be home: straight there when it is heading home, later when it is still drawing
  * its loop, which takes it along its base rather than into it.
  *
@@ -1545,24 +1707,41 @@ function homeSeconds(unit: Unit, speed: number): number {
  *
  * @param situation - What the update knows.
  * @param trailPoints - The trail's points.
+ * @param depth - How far inside the base the point must lie.
+ * @param range - How far from the player it may lie.
  * @returns The point and the seconds to reach it, or `null` when there is none.
  */
-function homeVictimPoint(situation: Situation, trailPoints: readonly Point[]): HomeVictim | null {
+function homeVictimPoint(situation: Situation, trailPoints: readonly Point[], depth: number, range: number): HomeVictim | null {
   const { game, heading, outline, position } = situation;
   const speed = game.config.unitSpeed;
   let best: HomeVictim | null = null;
   for (const point of trailPoints) {
     const reach = distance(position, point);
-    if (reach > ATTACK_RANGE_AT_HOME || (best && reach >= best.reach)) {
+    if (reach > range || (best && reach >= best.reach)) {
       continue;
     }
-    if (!pointInPolygon(point, outline) || depthInside(point, outline) < HOME_CUT_DEPTH || !isClearOfPolygon(position, point, outline)) {
+    if (!pointInPolygon(point, outline) || depthInside(point, outline) < depth || !isClearOfPolygon(position, point, outline)) {
       continue;
     }
     const turn = Math.abs(angleDifference(Math.atan2(point.y - position.y, point.x - position.x), heading));
     best = { point, reach, seconds: reach / speed + turn / TURN_SPEED_RADIANS_PER_SECOND };
   }
   return best;
+}
+
+/**
+ * Whether a home cut outranks the best choice so far: any home cut outranks a chase, a bigger stake outranks a smaller
+ * one, and between equal stakes (all 0 with the split defence off) the nearer wins.
+ *
+ * @param home - The home cut.
+ * @param best - The best so far.
+ * @returns Whether it is better.
+ */
+function isBetterHomeCut(home: VictimChoice, best: null | VictimChoice): boolean {
+  if (!best?.home) {
+    return true;
+  }
+  return home.stake > best.stake || (home.stake === best.stake && home.seconds < best.seconds);
 }
 
 function isClearOfPolygon(from: Point, to: Point, polygon: readonly Point[]): boolean {
@@ -1652,6 +1831,16 @@ function isFlyable(start: Point, heading: number, waypoints: readonly Point[], o
     trackSelf: true,
     trail: []
   }) !== null;
+}
+
+/**
+ * Whether a victim is cut from inside the base, which it never follows out of.
+ *
+ * @param mode - Why the pilot cuts it.
+ * @returns Whether it is a home cut.
+ */
+function isHomeCut(mode: VictimMode): boolean {
+  return mode === 'home' || mode === 'split';
 }
 
 /**
