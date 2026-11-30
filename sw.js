@@ -116,7 +116,10 @@ function fromCache(request) {
 
 self.addEventListener('fetch', function (event) {
     var request = event.request;
-    if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) {
+    var url = new URL(request.url);
+    // The page's update check (ts/src/update/) must see the live deployment or nothing: a cached build.json offline
+    // could name a build whose bundle is not cached, and offer a reload that brings back the same old game.
+    if (request.method !== 'GET' || url.origin !== self.location.origin || /\/ts\/dist\/build\.json$/.test(url.pathname)) {
         return;
     }
     event.respondWith(new Promise(function (resolve, reject) {

@@ -80,6 +80,10 @@ import {
 } from './snapshot.ts';
 import { useStatsLog } from './stats/ui.ts';
 import {
+  UpdateControl,
+  useUpdateCheck
+} from './update/ui.ts';
+import {
   RecordControl,
   RecordingsPanel,
   useVideoRecording
@@ -1495,6 +1499,7 @@ export function App({
   const ghost = useGhostRace(api, route, autopilot.autopilot);
   const stats = useStatsLog(api, route, autopilot.mode, runId);
   const [recordingAdditions, setRecordingAdditionsState] = useState(readRecordingAdditions);
+  const newerCommit = useUpdateCheck(route);
   function setPracticeMode(nextPracticeMode: boolean): void {
     writePracticeMode(nextPracticeMode);
     setPracticeModeState(nextPracticeMode);
@@ -1621,6 +1626,10 @@ export function App({
     }),
     route !== 'game' && createElement('div', {
       id: 'ui_overlay'
+    }),
+    createElement(UpdateControl, {
+      newerCommit,
+      route
     }),
     createElement(LanguageContext.Provider, {
       children: [
