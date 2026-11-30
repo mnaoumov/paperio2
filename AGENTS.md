@@ -496,6 +496,13 @@ autopilot* section is the user-facing contract and holds the benchmark table.
   Measure both main and the change on held-out seeds (`--first-seed 65` or higher). The same bias, stronger, makes
   "it fixes the seeds main dies on" no evidence at all: any change that moves the runs onto other paths saves some of
   those seeds by chance.
+- **Loss stats, and splits** (`autopilot/split.ts`): a trail through a territory that is closed cuts the territory's
+  polygon in two (`Game.handleReturn`'s `mergeComeback`), and the owner loses the whole far side, which then belongs
+  to nobody. The whitebox's `stats` count each loss (`lossEvents`, `lostPercent`) and the part no other unit took
+  (`neutralPercent`, `maxNeutralPercent`, `neutralOutPercent`), measured on an 8-unit grid; it only reads. On held-out
+  seeds 65-74 the neutral part was 10-28% of the ground lost. A split defence (cut the trail with the largest stake
+  first, go home to defend a stake of a quarter of the base) was measured on those seeds on 2026-11-29/30 and lowered
+  the 15-minute share on 8 of 10 seeds (4 deaths against 5), so it was removed; it is in the history of commit 4681201.
 
 ## Racing: seed, ghost and showcase
 
