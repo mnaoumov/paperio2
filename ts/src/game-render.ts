@@ -37,6 +37,10 @@ import { TOP_LIST_RANK_LIMIT } from './entities/units.ts';
 import { Vector } from './geometry/vector.ts';
 import { fitLeaderboardRow } from './leaderboard-fit.ts';
 import {
+  drawMinimapEnemies,
+  showsMinimapEnemies
+} from './minimap-enemies.ts';
+import {
   FULL_TURN,
   IMAGE_CENTER_DIVISOR,
   QUARTER_TURN
@@ -549,6 +553,10 @@ export function drawMinimap(renderContext: RenderContext): void {
   ctx.translate(viewScreenWidth - padding - minimapSize, viewScreenHeight - padding - minimapSize);
   ctx.scale(minimapSize / game.space.width, minimapSize / game.space.height);
   fillPath(ctx, ensureNonNullable(game.border.polygon.path), '#c2d6cdaa');
+  // The original draws only the player here; the enemies are an opt-in addition (see minimap-enemies.ts).
+  if (showsMinimapEnemies(game.config.minimapEnemies, game.looksOriginal)) {
+    drawMinimapEnemies(ctx, game.units.filter((unit: Unit) => !game.isPlayer(unit)), minimapStrokeWidth);
+  }
   fillPath(ctx, ensureNonNullable(game.player.base.polygon.path), game.player.skin.colors.main);
   strokePath(ctx, ensureNonNullable(game.player.base.polygon.path), game.player.skin.colors.back, minimapStrokeWidth / HALF_DIVISOR);
   strokeTrail(ctx, game.player.skin.colors.back, game.player.track, game.player.position, minimapStrokeWidth / HALF_DIVISOR);

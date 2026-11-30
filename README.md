@@ -50,6 +50,14 @@ leaves it paused until you resume. Nothing time-based in the game moves while it
 is paused, so a resumed game carries on exactly where it stopped. The original
 (`?original`) has no pause.
 
+The original's minimap shows only you: your territory, your trail and where you
+are. Its only sign of an enemy is the minimap's frame turning red while one is
+inside your territory. The reconstruction keeps that by default. The Extras
+button **Enemies on minimap** (off by default, remembered by the browser) also
+draws every other player's territory, faded under yours, and a dot for each
+head. It is a screen addition, so an in-game recording leaves it out unless
+**Additions in recordings** is on.
+
 A new round starts without reloading the page, so a tab left open keeps the
 version it loaded. The reconstruction checks for a newer deployed version each
 time the menu or the results screen opens, and when you come back to the tab

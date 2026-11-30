@@ -166,6 +166,7 @@ export interface Config {
   leaderboardFitNames: boolean;
   maxPreparingTime: number;
   maxScale: number;
+  minimapEnemies: boolean;
   minScale: number;
   nearPlayerBotSpawnCount: number;
   noPlayerBotLevel: number;
@@ -2128,6 +2129,7 @@ export interface Config {
   leaderboardFitNames: boolean;
   maxPreparingTime: number;
   maxScale: number;
+  minimapEnemies: boolean;
   minScale: number;
   nearPlayerBotSpawnCount: number;
   noPlayerBotLevel: number;
@@ -2187,6 +2189,7 @@ export const defaultConfig = {
   leaderboardFitNames: true,
   maxPreparingTime: 500,
   maxScale: 4.5,
+  minimapEnemies: false,
   minScale: 3,
   nearPlayerBotSpawnCount: 1,
   noPlayerBotLevel: 0.5,
