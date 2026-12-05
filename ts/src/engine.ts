@@ -138,7 +138,6 @@ export function decodeDomainLockProperty(charIndices: number[]): string {
   }
 }
 export const MAX_METRICS_SAMPLES = 240;
-// eslint-disable-next-line import-x/export -- engine declarations kept in dependency order; `Config` is a valid TypeScript declaration merge that import-x false-positives as a duplicate export.
 export interface Config {
   arenaColor: string;
   arenaSize: number;
@@ -2097,7 +2096,6 @@ export class Game {
     }
   }
 }
-// eslint-disable-next-line import-x/export -- engine declarations kept in dependency order; `Config` is a valid TypeScript declaration merge (adds the config-form index signature) that import-x false-positives as a duplicate export.
 export interface Config {
   // Every field is a `string | number | boolean`; the index signature lets the
   // Config-editing form write fields back by their dynamic string key (its
