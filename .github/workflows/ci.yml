@@ -10,6 +10,7 @@ on:
       - 'index.html'
       - 'assets/**'
       - '.github/workflows/ci.yml'
+      - 'dependency-check-exceptions.json'
   pull_request:
     paths:
       - 'ts/**'
@@ -17,6 +18,7 @@ on:
       - 'index.html'
       - 'assets/**'
       - '.github/workflows/ci.yml'
+      - 'dependency-check-exceptions.json'
 
 defaults:
   run:
@@ -38,6 +40,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Dependency check
+        run: npm run check:dependencies
 
       - name: Type check
         run: npm run typecheck
