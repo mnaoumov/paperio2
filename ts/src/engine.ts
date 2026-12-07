@@ -139,57 +139,60 @@ export function decodeDomainLockProperty(charIndices: number[]): string {
 }
 export const MAX_METRICS_SAMPLES = 240;
 export interface Config {
-  arenaColor: string;
-  arenaSize: number;
-  backgroundBottomColor: string;
-  backgroundTopColor: string;
-  baseCount: number;
-  baseHeight: number;
-  baseRadius: number;
-  borderColor: string;
-  borderPoints: number;
-  botAggroMax: number;
-  botAggroMin: number;
-  botAttackTrackLength: number;
-  botDefMax: number;
-  botDefMin: number;
-  botGreedMax: number;
-  botGreedMin: number;
+  readonly arenaColor: string;
+  readonly arenaSize: number;
+  readonly backgroundBottomColor: string;
+  readonly backgroundTopColor: string;
+  readonly baseCount: number;
+  readonly baseHeight: number;
+  readonly baseRadius: number;
+  readonly borderColor: string;
+  readonly borderPoints: number;
+  readonly botAggroMax: number;
+  readonly botAggroMin: number;
+  readonly botAttackTrackLength: number;
+  readonly botDefMax: number;
+  readonly botDefMin: number;
+  readonly botGreedMax: number;
+  readonly botGreedMin: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by enemy-modes.ts (applyEnemySettings).
   botLevel: number;
-  botSafetyMax: number;
-  botSafetyMin: number;
+  readonly botSafetyMax: number;
+  readonly botSafetyMin: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by enemy-modes.ts (applyEnemySettings).
   botsCount: number;
-  enemyKillDelay: number;
-  followKiller: boolean;
-  font: string;
-  leaderboardFitNames: boolean;
-  maxPreparingTime: number;
-  maxScale: number;
+  readonly enemyKillDelay: number;
+  readonly followKiller: boolean;
+  readonly font: string;
+  readonly leaderboardFitNames: boolean;
+  readonly maxPreparingTime: number;
+  readonly maxScale: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by ui.ts (App).
   minimapEnemies: boolean;
-  minScale: number;
-  nearPlayerBotSpawnCount: number;
-  noPlayerBotLevel: number;
-  observerScale: number;
-  platesStrokeWidth: number;
-  prepareAcceleration: number;
-  prepareBatchCount: number;
-  prepareCounter: number;
-  prepareMult: number;
-  quadSize: number;
-  selfKillDelay: number;
-  spawnTimeout: number;
-  startBotLevel: number;
-  trackWidth: number;
-  unitSpeed: number;
+  readonly minScale: number;
+  readonly nearPlayerBotSpawnCount: number;
+  readonly noPlayerBotLevel: number;
+  readonly observerScale: number;
+  readonly platesStrokeWidth: number;
+  readonly prepareAcceleration: number;
+  readonly prepareBatchCount: number;
+  readonly prepareCounter: number;
+  readonly prepareMult: number;
+  readonly quadSize: number;
+  readonly selfKillDelay: number;
+  readonly spawnTimeout: number;
+  readonly startBotLevel: number;
+  readonly trackWidth: number;
+  readonly unitSpeed: number;
 }
 export interface CitiesManager {
   get(countryCode: string): string;
 }
 export interface LeaderboardCountryEntry {
-  country: string;
+  readonly country: string;
 }
 export interface Leaderboard {
-  countries: LeaderboardCountryEntry[];
+  readonly countries: LeaderboardCountryEntry[];
 }
 /** What the game tells the in-game video recorder (`video/recorder.ts`), which records the canvas. */
 /** A demo autopilot steering the player. It steers by writing the controller's pointer, never the game state. */
@@ -255,20 +258,22 @@ export interface Replayer {
   currentlyPlaying(): number;
   duration(): number;
   read(): boolean;
-  skip?: boolean;
+  readonly skip?: boolean;
   skipping(): boolean;
-  start: number;
+  readonly start: number;
 }
 export interface MetricEvents {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.kill).
   kills: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.handleReturn).
   returns: number;
 }
 
 interface Metric {
-  events: MetricEvents;
-  frameTime: number;
-  renderTime: number;
-  updateTime: number;
+  readonly events: MetricEvents;
+  readonly frameTime: number;
+  readonly renderTime: number;
+  readonly updateTime: number;
 }
 export interface GameOverResult {
   readonly best: null | number;
@@ -295,55 +300,58 @@ export interface PendingGameOver {
 }
 
 interface Bounds {
-  bottom: number;
-  left: number;
-  right: number;
-  top: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
 }
 export interface BoundedShape {
-  bounds: Bounds;
+  readonly bounds: Bounds;
 }
 interface RenderContext {
-  backHeight: number;
-  barHeight: number;
-  barWidth: number;
-  boundsInView: (shape: BoundedShape, margin?: number) => boolean;
-  calcMult: (a: number, b: number) => number;
-  ctx: CanvasRenderingContext2D | null;
-  devicePixelRatio: number;
-  fontSize: number;
-  game: Game;
-  halfBarHeight: number;
-  halfBarWidth: number;
-  origin: Vector;
-  padding: number;
-  pointInView: (point: Vector, margin?: number) => boolean;
-  scale: number;
-  scaler: number;
-  strokeWidth: number;
-  uiFont: string;
-  view: HTMLCanvasElement;
-  viewHeight: number;
-  viewScreenHeight: number;
-  viewScreenWidth: number;
-  viewWidth: number;
+  readonly backHeight: number;
+  readonly barHeight: number;
+  readonly barWidth: number;
+  readonly boundsInView: (shape: BoundedShape, margin?: number) => boolean;
+  readonly calcMult: (a: number, b: number) => number;
+  readonly ctx: CanvasRenderingContext2D | null;
+  readonly devicePixelRatio: number;
+  readonly fontSize: number;
+  readonly game: Game;
+  readonly halfBarHeight: number;
+  readonly halfBarWidth: number;
+  readonly origin: Vector;
+  readonly padding: number;
+  readonly pointInView: (point: Vector, margin?: number) => boolean;
+  readonly scale: number;
+  readonly scaler: number;
+  readonly strokeWidth: number;
+  readonly uiFont: string;
+  readonly view: HTMLCanvasElement;
+  readonly viewHeight: number;
+  readonly viewScreenHeight: number;
+  readonly viewScreenWidth: number;
+  readonly viewWidth: number;
 }
 export interface Intersection {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.handleUnitMovements).
   distance: number;
-  overlay: boolean;
+  readonly overlay: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.handleUnitMovements).
   point: Vector;
-  segment: Segment;
-  zn: number;
+  readonly segment: Segment;
+  readonly zn: number;
 }
 export interface IntersectionGroup {
-  intersections: Intersection[];
+  readonly intersections: Intersection[];
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.handleUnitMovements).
   point: Vector;
 }
 export interface ShapeOwnerIntersection {
-  index: number;
-  owner: ShapeOwner;
-  point: Vector;
-  segment: Segment;
+  readonly index: number;
+  readonly owner: ShapeOwner;
+  readonly point: Vector;
+  readonly segment: Segment;
 }
 export interface ComebackMergeParams {
   readonly endPoint: Vector;
@@ -356,20 +364,33 @@ export interface ComebackMergeParams {
 }
 export type Shape = Polygon | Polyline;
 export interface GameStats {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.updateMetrics).
   ait: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.updateMetrics).
   fps: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.updateMetrics).
   rt: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.updateMetrics).
   st: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.updateMetrics).
   ut: number;
 }
 export interface GameTimings {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.update).
   aiEndTime: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.update).
   aiStartTime: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.runFrame).
   renderEndTime: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.runFrame).
   renderStartTime: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.update).
   spawnEndTime: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.update).
   spawnStartTime: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.runFrame).
   updateEndTime: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.runFrame).
   updateStartTime: number;
 }
 export const GAME_BUILD = 704;
@@ -433,11 +454,11 @@ export const BOUNDS_SPAWN_CHANCE = 0.3;
 export const QUALITY_STEP = 0.1;
 export const QUALITY_QUANTIZATION_STEPS = 10;
 export interface BoundsCarrier {
-  bounds: Bounds;
+  readonly bounds: Bounds;
 }
 export interface TerritoryVictim {
-  base: Territory;
-  poly: Polygon;
+  readonly base: Territory;
+  readonly poly: Polygon;
 }
 export class Game {
   public achievementsProfile: AchievementStore;
@@ -2101,56 +2122,59 @@ export interface Config {
   // Config-editing form write fields back by their dynamic string key (its
   // Named fields keep their specific types since those take precedence).
   [configKey: string]: boolean | number | string;
-  arenaColor: string;
-  arenaSize: number;
-  backgroundBottomColor: string;
-  backgroundTopColor: string;
-  baseCount: number;
-  baseHeight: number;
-  baseRadius: number;
-  borderColor: string;
-  borderPoints: number;
-  botAggroMax: number;
-  botAggroMin: number;
-  botAttackTrackLength: number;
-  botDefMax: number;
-  botDefMin: number;
-  botGreedMax: number;
-  botGreedMin: number;
+  readonly arenaColor: string;
+  readonly arenaSize: number;
+  readonly backgroundBottomColor: string;
+  readonly backgroundTopColor: string;
+  readonly baseCount: number;
+  readonly baseHeight: number;
+  readonly baseRadius: number;
+  readonly borderColor: string;
+  readonly borderPoints: number;
+  readonly botAggroMax: number;
+  readonly botAggroMin: number;
+  readonly botAttackTrackLength: number;
+  readonly botDefMax: number;
+  readonly botDefMin: number;
+  readonly botGreedMax: number;
+  readonly botGreedMin: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by enemy-modes.ts (applyEnemySettings).
   botLevel: number;
-  botSafetyMax: number;
-  botSafetyMin: number;
+  readonly botSafetyMax: number;
+  readonly botSafetyMin: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by enemy-modes.ts (applyEnemySettings).
   botsCount: number;
-  enemyKillDelay: number;
-  followKiller: boolean;
-  font: string;
-  leaderboardFitNames: boolean;
-  maxPreparingTime: number;
-  maxScale: number;
+  readonly enemyKillDelay: number;
+  readonly followKiller: boolean;
+  readonly font: string;
+  readonly leaderboardFitNames: boolean;
+  readonly maxPreparingTime: number;
+  readonly maxScale: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by ui.ts (App).
   minimapEnemies: boolean;
-  minScale: number;
-  nearPlayerBotSpawnCount: number;
-  noPlayerBotLevel: number;
-  observerScale: number;
-  platesStrokeWidth: number;
-  prepareAcceleration: number;
-  prepareBatchCount: number;
-  prepareCounter: number;
-  prepareMult: number;
-  quadSize: number;
-  selfKillDelay: number;
-  spawnTimeout: number;
-  startBotLevel: number;
-  trackWidth: number;
-  unitSpeed: number;
+  readonly minScale: number;
+  readonly nearPlayerBotSpawnCount: number;
+  readonly noPlayerBotLevel: number;
+  readonly observerScale: number;
+  readonly platesStrokeWidth: number;
+  readonly prepareAcceleration: number;
+  readonly prepareBatchCount: number;
+  readonly prepareCounter: number;
+  readonly prepareMult: number;
+  readonly quadSize: number;
+  readonly selfKillDelay: number;
+  readonly spawnTimeout: number;
+  readonly startBotLevel: number;
+  readonly trackWidth: number;
+  readonly unitSpeed: number;
 }
 export interface GameResults {
-  kills: number;
-  newBest: boolean;
+  readonly kills: number;
+  readonly newBest: boolean;
   /** Whether the run was practice, which counts toward nothing. */
-  practice?: boolean;
-  score: number;
-  time: number;
+  readonly practice?: boolean;
+  readonly score: number;
+  readonly time: number;
 }
 
 // Declaration-merged onto the core `Component` (rather than kept as a

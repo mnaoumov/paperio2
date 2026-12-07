@@ -42,6 +42,7 @@ interface Game {
 
 /** A game while its lines are read. */
 interface ParsedGame {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by stats-report.ts (parseGames).
   end: null | StatsEndLine;
   readonly events: StatsEventLine[];
   readonly header: StatsHeaderLine;

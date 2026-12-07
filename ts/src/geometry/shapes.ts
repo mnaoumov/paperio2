@@ -20,17 +20,21 @@ import {
 } from './vector.ts';
 
 export interface Bounds {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by shapes.ts (Polyline.updateBounds).
   bottom: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by shapes.ts (Polyline.updateBounds).
   left: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by shapes.ts (Polyline.updateBounds).
   right: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by shapes.ts (Polyline.updateBounds).
   top: number;
 }
 export interface Intersection {
-  distance: number;
-  overlay: boolean;
-  point: Vector;
-  segment: Segment;
-  zn: number;
+  readonly distance: number;
+  readonly overlay: boolean;
+  readonly point: Vector;
+  readonly segment: Segment;
+  readonly zn: number;
 }
 
 export class Segment {

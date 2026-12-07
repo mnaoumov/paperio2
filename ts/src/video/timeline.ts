@@ -76,6 +76,7 @@ export interface SoundEntry {
 }
 
 interface PendingEncode {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by timeline.ts (RecordingTimeline.respawn), timeline.ts (RecordingTimeline.restart).
   keep: boolean;
   readonly timestamp: number;
 }

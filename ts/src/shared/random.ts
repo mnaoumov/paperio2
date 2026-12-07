@@ -3,6 +3,7 @@ const LCG_MODULUS = 2147483648;
 const RANDOM_INT_RANGE = 1000000000;
 
 interface RandomState {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by random.ts (createRandomGenerator), random.ts (nextInt), random.ts (writeRandomSeed).
   seed: number;
 }
 

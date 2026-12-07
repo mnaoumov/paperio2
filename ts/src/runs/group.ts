@@ -27,6 +27,7 @@ export interface RunGroup {
 
 interface MutableRun {
   readonly recordings: RecordingRecord[];
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by group.ts (groupRuns).
   startedAt: number;
   readonly stats: null | StatsGameRecord;
 }

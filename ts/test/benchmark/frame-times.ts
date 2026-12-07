@@ -39,10 +39,12 @@ type Mode = 'blackbox' | 'off' | 'original' | 'recording' | 'whitebox';
 
 /** What the page-side probe collects. */
 interface Probe {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by frame-times.ts (startTiming).
   bestPercent: number;
-  hooks: Record<string, number[]>;
-  intervals: number[];
-  longTasks: number[];
+  readonly hooks: Record<string, number[]>;
+  readonly intervals: number[];
+  readonly longTasks: number[];
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by frame-times.ts (startTiming).
   restarts: number;
 }
 
@@ -56,6 +58,7 @@ interface ProbeResult {
 }
 
 interface ProbeWindow extends Window {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by frame-times.ts (installProbe).
   __probe?: Probe;
 }
 

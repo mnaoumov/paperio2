@@ -27,23 +27,23 @@ export interface DifferentialFrameResult {
 }
 
 export interface DifferentialPageApi {
-  canvasHash: () => string;
-  facts: () => string;
-  frameTrace: () => readonly string[];
-  key: (keyCode: number, isDown: boolean) => void;
+  readonly canvasHash: () => string;
+  readonly facts: () => string;
+  readonly frameTrace: () => readonly string[];
+  readonly key: (keyCode: number, isDown: boolean) => void;
   /** The virtual clock's time, which `performance.now` reads. */
-  now: () => number;
+  readonly now: () => number;
   /** Where the seeded `Math.random` is in its sequence, for a test that rewinds the game and must rewind it too. */
-  randomState: () => number;
-  setRandomState: (state: number) => void;
-  snapshot: () => DifferentialSnapshot;
-  step: (milliseconds: number) => Promise<DifferentialFrameResult>;
+  readonly randomState: () => number;
+  readonly setRandomState: (state: number) => void;
+  readonly snapshot: () => DifferentialSnapshot;
+  readonly step: (milliseconds: number) => Promise<DifferentialFrameResult>;
   /**
    * Moves the virtual clock to a time, and every pending timer with it, as if that much time had passed with nothing
    * due. A replay warps to the recorded page's time before restoring a snapshot, so the game clock reads the host's
    * time with no offset, exactly as in the recorded run; any offset rounds every frame's length differently.
    */
-  warpClock: (time: number) => void;
+  readonly warpClock: (time: number) => void;
 }
 
 /** A unit in a {@link PageWhiteboxShot}. */
@@ -67,27 +67,36 @@ export interface PageWhiteboxShot {
 declare global {
   interface Window {
     /** The share of the arena the player gained and lost, summed frame by frame, for the benchmark's report. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (stepFrames).
     __areaTotals?: PageAreaTotals;
     /** The autopilot the benchmark attached, which its trace reads. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (play), enemy-modes.integration.test.ts (playMode), rollout-fidelity.ts (playSeed) and 2 more.
     __autopilot?: PageAutopilot;
     /** The last frames the blackbox pilot saw, with their classes, for the benchmark's `--dump`. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (stepFrames).
     __blackboxFrames?: PageDumpFrame[];
-    __differential: DifferentialPageApi;
+    readonly __differential: DifferentialPageApi;
     /** The situation `situation-replay.ts` plays again, decoded once and restored for every trial. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by situation-replay.ts (replaySituation).
     __replaySnapshot?: unknown;
     /** The last snapshots the benchmark's `--situations` keeps, with the game time each was taken at. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (installSituationRing).
     __situations?: PageSituationSnapshot[];
     /** Keeps {@link Window.__situations} up to date; the benchmark calls it after every frame. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (installSituationRing).
     __situationTick?: () => void;
     /** The stats log the benchmark's `--stats` attached. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (play).
     __statsLog?: PageStatsLog;
     /** Records the world around the whitebox pilot, for the benchmark's `--dump`. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (installWhiteboxShots).
     __whiteboxShot?: () => void;
     /** The last records {@link Window.__whiteboxShot} made. */
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (installWhiteboxShots).
     __whiteboxShots?: PageWhiteboxShot[];
-    paperio2api: PaperIo2PageApi;
+    readonly paperio2api: PaperIo2PageApi;
     /** Which engine `index.html`'s engine switch loaded. */
-    paperio2engine?: 'original' | 'reconstruction';
+    readonly paperio2engine?: 'original' | 'reconstruction';
   }
 }
 
@@ -180,6 +189,7 @@ export interface PageConfig {
 
 /** The game's input state: the pointer it steers by, in view pixels. */
 export interface PageController {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by enemy-modes.integration.test.ts (playMode).
   mouse: null | PagePlainPoint;
 }
 
@@ -331,7 +341,7 @@ export interface PaperIo2PageApi {
   readonly setEnemySettings?: (settings: PageEnemySettings) => void;
   /** Starts a run with no menu in between, as the benchmark does. */
   readonly start?: (playerName?: string, skinName?: string, bestScore?: number, onGameOver?: undefined, extraLives?: number, completePreparation?: boolean) => void;
-  startGame: () => void;
+  readonly startGame: () => void;
 }
 
 /** The game fields the pause, practice and domain-lock tests read. `paused` and `practice` exist only in the reconstruction. */
@@ -349,13 +359,16 @@ export interface PaperIo2PageGame {
   readonly player: null | PageUnit;
   readonly practice?: null | PagePractice;
   /** The reconstruction's "Additions in recordings" setting; the recording look test flips it. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by demo-extras.integration.test.ts.
   recordingAdditions?: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (play), enemy-modes.integration.test.ts (playMode), rollout-fidelity.ts (playSeed) and 1 more.
   renderer?: unknown;
   /** The game's seeded generator, which the bots draw from; the situation replay shifts it per trial. */
   readonly rng?: (max?: number) => number;
   readonly space: PageSpatialGrid;
   readonly startTime?: number;
   /** Set to redraw the cached leaderboard on the next frame. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by demo-extras.integration.test.ts (leaderboardRowExtents), demo-extras.integration.test.ts (measuredLeaderboard).
   topListChanged?: boolean;
   readonly units: readonly PageUnit[];
   /** The game's canvas: the enemy-mode tests read its size, the benchmark's `--dump` its pixels. */
@@ -400,17 +413,19 @@ export function installDeterminism(params: InstallDeterminismParams): void {
   Object.defineProperty(performance, 'now', { configurable: true, value: () => clock });
 
   interface VirtualTimer {
-    callback: () => void;
+    readonly callback: () => void;
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by page-instrumentation.ts (step), page-instrumentation.ts (warpClock).
     due: number;
-    period: null | number;
+    readonly period: null | number;
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by page-instrumentation.ts (step).
     sequence: number;
   }
   const timers = new Map<number, VirtualTimer>();
   let nextTimerId = 1;
   let nextSequence = 0;
   interface AnimationFrameRequest {
-    callback: (time: number) => void;
-    id: number;
+    readonly callback: (time: number) => void;
+    readonly id: number;
   }
   let animationFrames: AnimationFrameRequest[] = [];
 
@@ -477,8 +492,8 @@ export function installDeterminism(params: InstallDeterminismParams): void {
   // An image's `src` write is held back to the end of the frame, then the held images load one at a time, in the
   // Order the page asked for them, so a load event can neither land mid-frame nor overtake another one.
   interface HeldImage {
-    image: HTMLImageElement;
-    source: unknown;
+    readonly image: HTMLImageElement;
+    readonly source: unknown;
   }
   const heldImages: HeldImage[] = [];
   const imageSource = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');

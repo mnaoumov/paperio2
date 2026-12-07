@@ -11,38 +11,38 @@
 
 // The ad-network integration this offline copy strips out (see `index.html`).
 interface AdNetworkApi {
-  hideAds?: () => void;
-  showAds?: () => void;
+  readonly hideAds?: () => void;
+  readonly showAds?: () => void;
 }
 
 // The `gtag`/GTM-style event queue some ad/analytics integrations install.
 interface DataLayerEntry {
-  event: string;
-  productKey: string;
-  publisher: string;
+  readonly event: string;
+  readonly productKey: string;
+  readonly publisher: string;
 }
 
 interface Paper2Results {
-  bestPercent?: number;
-  build?: number;
-  kills: number;
-  reason?: number;
-  score: number;
-  scores?: Paper2ResultsScores;
-  time: number;
-  top?: number;
+  readonly bestPercent?: number;
+  readonly build?: number;
+  readonly kills: number;
+  readonly reason?: number;
+  readonly score: number;
+  readonly scores?: Paper2ResultsScores;
+  readonly time: number;
+  readonly top?: number;
 }
 
 // The scores payload some other page-level script may leave on `window`
 // After posting game results — read-only from this file's perspective.
 interface Paper2ResultsScores {
-  accumulator?: number;
-  kills?: number;
+  readonly accumulator?: number;
+  readonly kills?: number;
 }
 
 // The shop/skins-unlock integration this offline copy strips out.
 interface ShopApi {
-  autoCheckUnlock: () => void;
+  readonly autoCheckUnlock: () => void;
 }
 
 // Mirrors the achievements/challenges cookie payload (see `AchievementStore`).
@@ -68,11 +68,11 @@ declare global {
   // Subclasses) has no `.value` in `lib.dom` — needed for the one config-form
   // Callsite that reads it off a plain `document.getElementById()` result.
   interface HTMLElement {
-    value: string;
+    readonly value: string;
   }
   interface Navigator {
-    browserLanguage?: string;
-    userLanguage?: string;
+    readonly browserLanguage?: string;
+    readonly userLanguage?: string;
   }
   // `Object.entries(x)` on an `any`/untyped argument resolves TypeScript's
   // Generic `entries<T>` overload with `T` un-inferable, defaulting the values
@@ -87,23 +87,25 @@ declare global {
     // The ad-network integration this offline copy strips out (see the
     // Project's `index.html` shim) — every call site guards with `if
     // (window.ads && window.ads.showAds)`, so both members stay optional.
-    ads?: AdNetworkApi;
-    dataLayer?: DataLayerEntry[];
+    readonly ads?: AdNetworkApi;
+    readonly dataLayer?: DataLayerEntry[];
     // Classic Google Analytics `ga()`; every call site passes exactly
     // `("send", "event", category, action)`.
-    ga?: (command: string, hitType: string, eventCategory: string, eventAction: string) => void;
-    paper2_results: Paper2Results;
+    readonly ga?: (command: string, hitType: string, eventCategory: string, eventAction: string) => void;
+    readonly paper2_results: Paper2Results;
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by scoring.ts (AchievementStore.save).
     paperio_challenges?: StoredChallenges;
     // `GameApi`'s own shape lives in `game-api.ts` (it reaches deep into `Game`
     // And friends) — bridged through `object` here rather than duplicating that
     // Whole type graph, since nothing in the bundle reads `window.paperio2api`
     // Back (only the offline shim in `index.html`, outside this compilation,
     // Calls into it at runtime).
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by main.ts (main).
     paperio2api?: object;
-    playerId?: number;
+    readonly playerId?: number;
     // The shop/skins-unlock integration this offline copy strips out.
-    shop?: ShopApi;
-    ShowPreroll?: () => void;
+    readonly shop?: ShopApi;
+    readonly ShowPreroll?: () => void;
   }
 }
 

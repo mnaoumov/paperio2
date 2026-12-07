@@ -39,6 +39,7 @@ export interface DatabaseConnection {
 }
 
 interface OpenConnection {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by idb-connection.ts (drop).
   closed: boolean;
   readonly database: Promise<IDBDatabase>;
 }

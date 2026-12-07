@@ -19,6 +19,7 @@ interface ClockTimer {
   /** When the timer falls due, in game time. */
   readonly due: number;
   /** The armed host timer, `null` while the clock is paused. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-clock.ts (GameClock.arm), game-clock.ts (GameClock.pause).
   handle: null | number;
 }
 

@@ -59,35 +59,51 @@ export interface GameApi {
    * where the page can run one, so it never holds up a frame; without it every decision is made in its own frame, as
    * the benchmark needs to replay a seed.
    */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   attachAutopilot: (mode: Exclude<AutopilotMode, 'off'>, offMainThread?: boolean) => Autopilot;
   /** Takes a full snapshot of the live game, between frames. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   captureSnapshot: () => GameSnapshot;
   /** The config every game is created with, there before the game is, so a page can change it ahead of the first frame. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   config: Config;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   create: (view: HTMLCanvasElement) => void;
   /**
    * Starts a stats log of the live game (see `stats/log.ts`), attached until its `finish`.
    *
    * @param pilot - Who starts the game: `human`, or the demo pilot's mode.
    */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   createStatsLog: (pilot: string) => StatsLog;
   /** Reads a snapshot back from {@link GameApi.encodeSnapshot}'s text, ready for {@link GameApi.restoreSnapshot}. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   decodeSnapshot: (payload: string) => Promise<GameSnapshot>;
   /** Encodes a snapshot as the compressed text a saved game stores. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   encodeSnapshot: (snapshot: GameSnapshot, name?: string) => Promise<string>;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (gameApi.create).
   game: Game;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   prepare: (onPrepared?: () => void) => void;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi), game-api.ts (finishPreparation), game-api.ts (gameApi.start).
   preparing: boolean;
   /** Puts the live game back to a snapshot of it, between frames. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   restoreSnapshot: (snapshot: GameSnapshot) => void;
   /** Experimental fixed-step engine continuation in an opaque sandbox; see rollout/README.md for supported starts. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   rollout: (request: RolloutRequest, signal?: AbortSignal) => Promise<RolloutResult>;
   /** The page's speedrun seed (`?seed=`), or `null`; with one, every Play starts from the game as preparation left it. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   seed: null | string;
   /** Switches the enemy mode, difficulty and bot count, at once if the game exists, else when it is created. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   setEnemySettings: (settings: EnemySettings) => void;
   /** `completePreparation` finishes the prepare phase before the player spawns, however long it takes. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   start: (playerName?: string, skinName?: string, bestScore?: number, onGameOver?: (results: GameResults) => void, extraLives?: number, completePreparation?: boolean) => void;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by ui.ts (App).
   startGame?: () => void;
 }
 export const BORDER_RADIUS_FACTOR = 0.95;

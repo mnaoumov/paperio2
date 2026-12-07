@@ -20,11 +20,16 @@ import type {
 import { StatsLog } from './log.ts';
 
 interface FakeGame extends StatsGame {
-  metrics: StatsFrameMetric[];
+  readonly metrics: StatsFrameMetric[];
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts, log.test.ts (frame).
   now: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   pendingGameOver: null | StatsPendingGameOver;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   player: FakeUnit | null;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   practice: unknown;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   units: FakeUnit[];
 }
 
@@ -34,20 +39,29 @@ interface FakePolyline {
 }
 
 interface FakeTrack {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   length: number;
-  polyline: FakePolyline;
+  readonly polyline: FakePolyline;
 }
 
 interface FakeUnit {
-  base: object;
+  readonly base: object;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   death: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   direction: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   fsm: null | StatsStateMachine;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   in: null | object;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   killer: FakeUnit | null;
-  name: string;
+  readonly name: string;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   percent: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   position: StatsPoint;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by log.test.ts.
   track: FakeTrack;
 }
 

@@ -14,26 +14,27 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 export interface SkinLayerPivot {
-  x?: number;
-  y?: number;
+  readonly x?: number;
+  readonly y?: number;
 }
 
 export interface SkinLayerDescriptor {
-  direction?: string;
-  level?: number;
-  pivot?: SkinLayerPivot;
-  rotation?: number;
-  scale?: number;
-  src?: HTMLCanvasElement | HTMLImageElement;
+  readonly direction?: string;
+  readonly level?: number;
+  readonly pivot?: SkinLayerPivot;
+  readonly rotation?: number;
+  readonly scale?: number;
+  readonly src?: HTMLCanvasElement | HTMLImageElement;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by layers.ts (Avatar constructor).
   url?: string;
-  x?: number;
-  y?: number;
+  readonly x?: number;
+  readonly y?: number;
 }
 export const PIVOT_DEFAULT = 0.5;
 
 export interface Pivot {
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
 }
 export class SkinLayer {
   public config: Config;
@@ -113,8 +114,8 @@ export class SkinLayer {
 }
 let svgElement: SVGSVGElement | undefined;
 export interface PatternSource {
-  scale?: number;
-  url?: string;
+  readonly scale?: number;
+  readonly url?: string;
 }
 export class PatternAsset {
   public pattern: CanvasPattern | null;
@@ -174,10 +175,10 @@ export class PatternAsset {
 }
 
 export interface AvatarDescriptor {
-  layers?: SkinLayerDescriptor[];
-  scale?: number;
-  x?: number;
-  y?: number;
+  readonly layers?: SkinLayerDescriptor[];
+  readonly scale?: number;
+  readonly x?: number;
+  readonly y?: number;
 }
 export class Avatar {
   public backLayers: SkinLayer[];
@@ -219,8 +220,8 @@ export class Avatar {
 }
 
 export interface DisplayLayerEntry {
-  display: Avatar;
-  layer: SkinLayer;
+  readonly display: Avatar;
+  readonly layer: SkinLayer;
 }
 export class DisplayList {
   public backLayers: DisplayLayerEntry[];

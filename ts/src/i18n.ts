@@ -2,27 +2,27 @@
 export const LANGUAGE_CODE_LENGTH = 2;
 
 export interface LanguageStrings {
-  bestScore: string;
-  bestTxt: string;
-  btnContinue: string;
-  btnPlay: string;
-  btnSelect: string;
-  defaultPlayerName: string;
-  extraLife: string;
-  killText: string;
-  menu: string;
-  messages: string[];
-  newText: string;
-  nosupport: string;
-  placeholderText: string;
-  playAgain: string;
-  playersKilled: string;
-  timePlayed: string;
-  yourScore: string;
+  readonly bestScore: string;
+  readonly bestTxt: string;
+  readonly btnContinue: string;
+  readonly btnPlay: string;
+  readonly btnSelect: string;
+  readonly defaultPlayerName: string;
+  readonly extraLife: string;
+  readonly killText: string;
+  readonly menu: string;
+  readonly messages: string[];
+  readonly newText: string;
+  readonly nosupport: string;
+  readonly placeholderText: string;
+  readonly playAgain: string;
+  readonly playersKilled: string;
+  readonly timePlayed: string;
+  readonly yourScore: string;
 }
 export interface Language {
-  lng: LanguageStrings;
-  name: string;
+  readonly lng: LanguageStrings;
+  readonly name: string;
 }
 export const russianLanguage: Language = {
   lng: {

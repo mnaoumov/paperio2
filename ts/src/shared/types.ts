@@ -1,11 +1,11 @@
 export interface Hsv {
-  h: number;
-  s: number;
-  v: number;
+  readonly h: number;
+  readonly s: number;
+  readonly v: number;
 }
 
 export interface Rgb {
-  b: number;
-  g: number;
-  r: number;
+  readonly b: number;
+  readonly g: number;
+  readonly r: number;
 }

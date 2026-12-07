@@ -30,38 +30,42 @@ import {
 } from './territory-trail.ts';
 
 export interface UnitScores {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by units.ts (Unit.update).
   accumulator: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.kill).
   kills: number;
 }
 export interface UnitStatistics {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by engine.ts (Game.kill).
   kills: number;
 }
 export interface UnitTrackDistance {
-  danger: number;
-  trackDistance: number;
-  trackPoint: null | Vector;
-  unit: Unit;
+  readonly danger: number;
+  readonly trackDistance: number;
+  readonly trackPoint: null | Vector;
+  readonly unit: Unit;
 }
 
 export interface Label {
-  color: string;
-  fading?: boolean;
-  text: string;
-  time: number;
+  readonly color: string;
+  readonly fading?: boolean;
+  readonly text: string;
+  readonly time: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by units.ts (Unit.addLabel).
   unit?: null | Unit;
 }
 
 export type SchemeConstructor = new (unit: Unit) => ScoreLabel;
 
 export interface ComebackInfo {
-  game: Game;
-  increment: number;
-  rise: Polygon;
-  victims: ComebackVictim[];
+  readonly game: Game;
+  readonly increment: number;
+  readonly rise: Polygon;
+  readonly victims: ComebackVictim[];
 }
 export interface ComebackVictim {
-  base: Territory;
-  poly: Polygon;
+  readonly base: Territory;
+  readonly poly: Polygon;
 }
 
 export const CITY_SAME_COUNTRY_FACTOR = 0.5;
