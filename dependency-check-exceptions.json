@@ -1,0 +1,12 @@
+[
+  {
+    "advisory": "GHSA-qjx8-664m-686j",
+    "reason": "js-cookie is held at 2.2.1 on purpose: the reconstruction matches the shipped app2.js, which inlined js-cookie 2.2.x, and the fix is only in the 3.x major, which removes getJSON and changes how set writes objects. Both set call sites pass a local attributes literal, so no hostile value reaches assign(). See ts/pinned-versions.json and AGENTS.md.",
+    "expires": "2027-06-07"
+  },
+  {
+    "advisory": "GHSA-238p-pmpm-9mq7",
+    "reason": "katex is fixed only in 0.19, but micromark-extension-math 3.1.0 (its latest, used by markdownlint) asks for katex ^0.16.0. It is a lint-time dependency, and the advisory needs prototype pollution to be present already. Re-check when micromark-extension-math widens its katex range.",
+    "expires": "2027-03-07"
+  }
+]
