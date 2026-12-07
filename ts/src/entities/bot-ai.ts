@@ -17,16 +17,18 @@ import {
 import { lerp } from '../shared/math-utils.ts';
 
 export interface BotStateContext {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by bot-ai.ts (enterCut), bot-ai.ts (enterExit), bot-ai.ts (updateExit).
   exitPoint?: Vector;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by bot-ai.ts (enterExit).
   minDistance?: number;
-  point?: Vector;
+  readonly point?: Vector;
   /** The unit an `attack` hunts, in the enemy modes that hunt more than the player. */
-  prey?: Unit;
+  readonly prey?: Unit;
 }
 export interface BotStateHandlers {
-  enter?: (payload: Bot, context: BotStateContext) => BotStateContext | undefined;
-  leave?: (payload: Bot, context: BotStateContext) => BotStateContext | undefined;
-  update: (payload: Bot, context: BotStateContext) => string | undefined;
+  readonly enter?: (payload: Bot, context: BotStateContext) => BotStateContext | undefined;
+  readonly leave?: (payload: Bot, context: BotStateContext) => BotStateContext | undefined;
+  readonly update: (payload: Bot, context: BotStateContext) => string | undefined;
 }
 export type BotStates = Record<string, BotStateHandlers>;
 

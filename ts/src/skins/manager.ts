@@ -24,8 +24,8 @@ export interface ShieldSkinAssets {
 }
 
 export interface SkinManagerAssetEntry {
-  asset: Asset;
-  tag: string;
+  readonly asset: Asset;
+  readonly tag: string;
 }
 export type SkinManagerAssetMap = Record<string, SkinManagerAssetEntry>;
 export type SkinManagerUsageMap = Record<string, Skin[]>;
@@ -38,8 +38,8 @@ export type SkinManagerUsageMap = Record<string, Skin[]>;
 // Way to keep these two members type-only.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see the comment above: these two members must stay type-only, unachievable as class fields under this build; declaration order is kept dependency-ordered.
 export interface SkinManager {
-  isFlagSkinManager?: boolean;
-  shieldSkinAssets?: ShieldSkinAssets;
+  readonly isFlagSkinManager?: boolean;
+  readonly shieldSkinAssets?: ShieldSkinAssets;
 }
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- coupled half of the type-only interface merge above (see that comment).
 export abstract class SkinManager {

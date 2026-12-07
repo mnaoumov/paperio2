@@ -44,6 +44,7 @@ interface FakeNode extends LoopNode {
 }
 
 interface FakeOscillator extends LoopOscillator {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by exposure-track.test.ts (start).
   startedAt: null | number;
 }
 

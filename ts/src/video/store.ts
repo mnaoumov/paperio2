@@ -28,26 +28,34 @@ export interface ChunkRecord {
 export interface RecordingRecord {
   /** Whether **Record every game** started the take rather than V; only such a take is ever pruned. */
   readonly auto?: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by recorder.ts (VideoRecorder.updateRecordFields), store.ts (recoverUnfinished).
   bytes: number;
   readonly codec: StoredCodec;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by recorder.ts (VideoRecorder.handleChunk).
   decoderConfig: null | StoredDecoderConfig;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by recorder.ts (VideoRecorder.updateRecordFields), store.ts (recoverUnfinished).
   durationMilliseconds: number;
   /** The warning loops' changes in the take, which a download plays back; absent from a take recorded before they were logged. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by recorder.ts (VideoRecorder.updateRecordFields).
   exposures?: readonly ExposureEntry[];
   readonly fps: number;
   readonly height: number;
   readonly id: string;
   /** Whether the owner marked an automatic take Keep, which exempts it from pruning. */
-  keep?: boolean;
+  readonly keep?: boolean;
   /** The run the take was recorded in, which is its stats log's id; absent from a take recorded before runs were tracked. */
   readonly runId?: string;
   /** The sound effects heard in the take, which a download mixes in; absent from a take recorded before there was sound. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by recorder.ts (VideoRecorder.updateRecordFields).
   sounds?: readonly SoundEntry[];
   /** `Date.now()` when the take started. */
   readonly startedAt: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by recorder.ts (VideoRecorder.finish), store.ts (recoverUnfinished).
   status: RecordingStatus;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by recorder.ts (VideoRecorder.captureThumbnail).
   thumbnail: Blob | null;
   /** `Date.now()` of the last write of this record. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by recorder.ts (VideoRecorder.updateRecordFields), store.ts (recoverUnfinished).
   updatedAt: number;
   readonly width: number;
 }

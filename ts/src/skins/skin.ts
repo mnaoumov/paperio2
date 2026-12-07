@@ -13,25 +13,28 @@ import type {
 import { DisplayList } from './layers.ts';
 
 export interface SkinColors {
-  back: string;
-  main: string;
-  nick: string;
-  particles: ParticleColor[];
-  plate: string;
+  readonly back: string;
+  readonly main: string;
+  readonly nick: string;
+  readonly particles: ParticleColor[];
+  readonly plate: string;
 }
 export interface SkinSource {
-  avatar?: AvatarDescriptor;
-  colors?: Partial<SkinColors>;
-  name: string;
-  pattern?: PatternSource;
+  readonly avatar?: AvatarDescriptor;
+  readonly colors?: Partial<SkinColors>;
+  readonly name: string;
+  readonly pattern?: PatternSource;
 }
 
 export interface AssetContent {
-  color?: string;
+  readonly color?: string;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by asset.ts (ImageAsset.load), asset.ts (ImageAssetSet.add).
   colors?: SkinColors;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by asset.ts (ImageAsset.load), asset.ts (ImageAssetSet.add).
   display?: Avatar;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by asset.ts (ImageAsset.load).
   pattern?: PatternAsset;
-  roundedFlag?: HTMLCanvasElement | HTMLImageElement;
+  readonly roundedFlag?: HTMLCanvasElement | HTMLImageElement;
 }
 export class Skin {
   public assets: Asset[];

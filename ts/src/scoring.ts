@@ -26,23 +26,24 @@ export interface AchievementChecker {
   check(unit: Unit, dt: number, game: Game): boolean;
   onKill(unit: Unit): void;
   onOut(): void;
-  progress: number;
+  readonly progress: number;
   update(unit: Unit, dt: number, game: Game): void;
 }
 export interface AchievementConfig {
-  description: string;
-  getChecker: () => AchievementChecker;
-  modes: string[];
-  name: string;
-  onEarned?: (game: Game, achievement: Achievement) => void;
-  url: string;
+  readonly description: string;
+  readonly getChecker: () => AchievementChecker;
+  readonly modes: string[];
+  readonly name: string;
+  readonly onEarned?: (game: Game, achievement: Achievement) => void;
+  readonly url: string;
 }
 export interface StoredAchievement {
-  best: number;
-  earned: boolean;
-  name: string;
+  readonly best: number;
+  readonly earned: boolean;
+  readonly name: string;
 }
 export interface StoredProfile {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by scoring.ts (AchievementStore.save).
   achievements?: StoredAchievement[];
 }
 export class SchemeCycler {

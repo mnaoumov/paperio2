@@ -72,9 +72,13 @@ interface Color {
 
 /** A bucket of similar colors: their channel sums and how many there were. */
 interface ColorBucket {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by blackbox.ts (modeColor).
   b: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by blackbox.ts (modeColor).
   count: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by blackbox.ts (modeColor).
   g: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by blackbox.ts (modeColor).
   r: number;
 }
 

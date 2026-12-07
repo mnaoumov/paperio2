@@ -66,6 +66,7 @@ const COPIED_MESSAGE_MILLISECONDS = 2000;
 
 /** Where the ghost's canvas is held while it is mounted. */
 export interface CanvasHolder {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by ui.ts (ref).
   current: HTMLCanvasElement | null;
 }
 

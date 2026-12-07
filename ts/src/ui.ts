@@ -96,14 +96,14 @@ import {
 export type Dispatch<T> = (action: ((prevState: T) => T) | T) => void;
 
 export interface Ref<T> {
-  current: T;
+  readonly current: T;
 }
 
 export const LanguageContext = createContext<Language | undefined>(undefined);
 export const TIP_ROTATION_INTERVAL_MS = 3000;
 export const PERCENT_DECIMAL_PLACES = 2;
 export interface TipsProps {
-  messages: string[];
+  readonly messages: string[];
 }
 export function Tips({
   messages
@@ -129,8 +129,8 @@ export function Tips({
   );
 }
 export interface ConfigFormProps {
-  apply: (event: Event) => void;
-  config: Config | null | undefined;
+  readonly apply: (event: Event) => void;
+  readonly config: Config | null | undefined;
 }
 export function ConfigForm({
   apply,
@@ -171,10 +171,10 @@ export function ConfigForm({
   );
 }
 export interface ConfigScreenProps {
-  api: GameApi | null;
-  setPreparing: Dispatch<boolean>;
-  setState: Dispatch<string>;
-  view: Ref<HTMLCanvasElement | null>;
+  readonly api: GameApi | null;
+  readonly setPreparing: Dispatch<boolean>;
+  readonly setState: Dispatch<string>;
+  readonly view: Ref<HTMLCanvasElement | null>;
 }
 export function ConfigScreen({
   api,
@@ -223,7 +223,7 @@ export function ConfigScreen({
   );
 }
 export interface LanguageFooterProps {
-  setLanguage: Dispatch<Language | undefined>;
+  readonly setLanguage: Dispatch<Language | undefined>;
 }
 export function LanguageFooter({
   setLanguage
@@ -248,34 +248,34 @@ export function LanguageFooter({
   );
 }
 export interface MenuScreenProps {
-  api: GameApi | null;
-  audio: GameAudioState;
-  autopilot: AutopilotState;
-  enemies: EnemyMenuState;
-  ghost: GhostRaceState;
-  loadSave: (id: string) => void;
-  menuMessage: string;
-  minimapEnemies: boolean;
-  nickName: string;
-  playable: boolean;
-  practiceMode: boolean;
-  preparing: boolean;
-  provider?: undefined;
-  recordingAdditions: boolean;
-  removeSave: (id: string) => void;
-  route: Dispatch<string>;
-  saves: readonly SaveSummary[];
-  setLanguage: Dispatch<Language | undefined>;
-  setMinimapEnemies: (minimapEnemies: boolean) => void;
-  setNickName: Dispatch<string>;
-  setPracticeMode: (practiceMode: boolean) => void;
-  setRecordingAdditions: (recordingAdditions: boolean) => void;
-  setState: Dispatch<string>;
-  skin: string;
-  skins: SkinSource[];
-  start: () => void;
-  stats: StatsLogState;
-  video: VideoRecordingState;
+  readonly api: GameApi | null;
+  readonly audio: GameAudioState;
+  readonly autopilot: AutopilotState;
+  readonly enemies: EnemyMenuState;
+  readonly ghost: GhostRaceState;
+  readonly loadSave: (id: string) => void;
+  readonly menuMessage: string;
+  readonly minimapEnemies: boolean;
+  readonly nickName: string;
+  readonly playable: boolean;
+  readonly practiceMode: boolean;
+  readonly preparing: boolean;
+  readonly provider?: undefined;
+  readonly recordingAdditions: boolean;
+  readonly removeSave: (id: string) => void;
+  readonly route: Dispatch<string>;
+  readonly saves: readonly SaveSummary[];
+  readonly setLanguage: Dispatch<Language | undefined>;
+  readonly setMinimapEnemies: (minimapEnemies: boolean) => void;
+  readonly setNickName: Dispatch<string>;
+  readonly setPracticeMode: (practiceMode: boolean) => void;
+  readonly setRecordingAdditions: (recordingAdditions: boolean) => void;
+  readonly setState: Dispatch<string>;
+  readonly skin: string;
+  readonly skins: SkinSource[];
+  readonly start: () => void;
+  readonly stats: StatsLogState;
+  readonly video: VideoRecordingState;
 }
 export function MenuScreen({
   api,
@@ -454,22 +454,22 @@ export function writeExtrasOpen(extrasOpen: boolean): void {
   }
 }
 interface ExtrasSectionsProps {
-  audio: GameAudioState;
-  autopilot: AutopilotState;
-  enemies: EnemyMenuState;
-  ghost: GhostRaceState;
-  loadSave: (id: string) => void;
-  menuMessage: string;
-  minimapEnemies: boolean;
-  practiceMode: boolean;
-  recordingAdditions: boolean;
-  removeSave: (id: string) => void;
-  saves: readonly SaveSummary[];
-  setMinimapEnemies: (minimapEnemies: boolean) => void;
-  setPracticeMode: (practiceMode: boolean) => void;
-  setRecordingAdditions: (recordingAdditions: boolean) => void;
-  stats: StatsLogState;
-  video: VideoRecordingState;
+  readonly audio: GameAudioState;
+  readonly autopilot: AutopilotState;
+  readonly enemies: EnemyMenuState;
+  readonly ghost: GhostRaceState;
+  readonly loadSave: (id: string) => void;
+  readonly menuMessage: string;
+  readonly minimapEnemies: boolean;
+  readonly practiceMode: boolean;
+  readonly recordingAdditions: boolean;
+  readonly removeSave: (id: string) => void;
+  readonly saves: readonly SaveSummary[];
+  readonly setMinimapEnemies: (minimapEnemies: boolean) => void;
+  readonly setPracticeMode: (practiceMode: boolean) => void;
+  readonly setRecordingAdditions: (recordingAdditions: boolean) => void;
+  readonly stats: StatsLogState;
+  readonly video: VideoRecordingState;
 }
 function renderExtrasSections({
   audio,
@@ -598,14 +598,14 @@ export function writePracticeMode(practiceMode: boolean): void {
   }
 }
 export interface PracticeMenuProps {
-  loadSave: (id: string) => void;
-  menuMessage: string;
-  practiceMode: boolean;
-  recordingAdditions: boolean;
-  removeSave: (id: string) => void;
-  saves: readonly SaveSummary[];
-  setPracticeMode: (practiceMode: boolean) => void;
-  setRecordingAdditions: (recordingAdditions: boolean) => void;
+  readonly loadSave: (id: string) => void;
+  readonly menuMessage: string;
+  readonly practiceMode: boolean;
+  readonly recordingAdditions: boolean;
+  readonly removeSave: (id: string) => void;
+  readonly saves: readonly SaveSummary[];
+  readonly setPracticeMode: (practiceMode: boolean) => void;
+  readonly setRecordingAdditions: (recordingAdditions: boolean) => void;
 }
 /**
  * The menu's Practice toggle, the "Additions in recordings" setting and its saved games. Practice mode turns on
@@ -722,20 +722,20 @@ export function PracticeMenu({
   );
 }
 export interface GameScreenProps {
-  api: GameApi | null;
-  bestScore: number;
-  lastPercent?: number;
-  nickName: string;
+  readonly api: GameApi | null;
+  readonly bestScore: number;
+  readonly lastPercent?: number;
+  readonly nickName: string;
   /** A saved game to start from, which makes the run practice. */
-  pendingLoad: GameSnapshot | null;
-  practiceMode: boolean;
-  route: Dispatch<string>;
-  setBestScore: Dispatch<number>;
-  setPendingLoad: Dispatch<GameSnapshot | null>;
-  setPractice: Dispatch<null | Practice>;
-  setPreparing: Dispatch<boolean>;
-  setResults: Dispatch<GameResults | null>;
-  skin: string;
+  readonly pendingLoad: GameSnapshot | null;
+  readonly practiceMode: boolean;
+  readonly route: Dispatch<string>;
+  readonly setBestScore: Dispatch<number>;
+  readonly setPendingLoad: Dispatch<GameSnapshot | null>;
+  readonly setPractice: Dispatch<null | Practice>;
+  readonly setPreparing: Dispatch<boolean>;
+  readonly setResults: Dispatch<GameResults | null>;
+  readonly skin: string;
 }
 export function GameScreen({
   api,
@@ -804,11 +804,11 @@ export function GameScreen({
 export const PAUSE_KEY_CODES: readonly string[] = ['Escape', 'KeyP'];
 export const PAUSE_Z_INDEX = 1000;
 export interface PauseControlProps {
-  api: GameApi | null;
+  readonly api: GameApi | null;
   /** Called after a save is written, so the menu lists it. */
-  onSaved: () => void;
+  readonly onSaved: () => void;
   /** The practice run, whose Save and End buttons the paused overlay holds, or `null` outside practice mode. */
-  practice: null | Practice;
+  readonly practice: null | Practice;
 }
 function keepFocusOnBody(event: Event): void {
   event.preventDefault();
@@ -1004,10 +1004,10 @@ const PRACTICE_HUD_BUTTON_STYLE = {
 };
 export interface PracticeControlProps {
   /** The sound, which plays the checkpoint clicks. */
-  audio: GameAudioState['audio'];
+  readonly audio: GameAudioState['audio'];
   /** Called after a save is written, so the menu lists it. */
-  onSaved: () => void;
-  practice: null | Practice;
+  readonly onSaved: () => void;
+  readonly practice: null | Practice;
 }
 /**
  * The practice run's controls, the Geometry Dash way: two buttons, Set checkpoint (Z) and Remove latest (X). A death
@@ -1178,12 +1178,12 @@ function saveGame(practice: Practice, onSaved: () => void, report: (text: string
 }
 const PERCENT_DISPLAY_SCALE = 100;
 export interface ResultsScreenProps {
-  bestScore: number;
-  country?: undefined;
-  provider?: undefined;
-  results: GameResults;
-  route: Dispatch<string>;
-  start: () => void;
+  readonly bestScore: number;
+  readonly country?: undefined;
+  readonly provider?: undefined;
+  readonly results: GameResults;
+  readonly route: Dispatch<string>;
+  readonly start: () => void;
 }
 export function ResultsScreen({
   bestScore,
@@ -1336,7 +1336,7 @@ export function ResultsScreen({
   );
 }
 export interface SkinPreviewProps {
-  name: string;
+  readonly name: string;
 }
 export function SkinPreview({
   name
@@ -1359,10 +1359,10 @@ export function SkinPreview({
   );
 }
 export interface SkinCarouselProps {
-  menu: () => void;
-  setSkin: Dispatch<string>;
-  skin: string;
-  skins: SkinSource[];
+  readonly menu: () => void;
+  readonly setSkin: Dispatch<string>;
+  readonly skin: string;
+  readonly skins: SkinSource[];
 }
 export function SkinCarousel({
   menu,
@@ -1422,10 +1422,10 @@ export function SkinCarousel({
   );
 }
 export interface SkinsScreenProps {
-  route: Dispatch<string>;
-  setSkin: Dispatch<string>;
-  skin: string;
-  skins: SkinSource[];
+  readonly route: Dispatch<string>;
+  readonly setSkin: Dispatch<string>;
+  readonly skin: string;
+  readonly skins: SkinSource[];
 }
 export function SkinsScreen({
   route,
@@ -1477,24 +1477,24 @@ export function SkinsScreen({
   );
 }
 export interface StoredGameData {
-  bestScore?: number;
-  nickName?: string;
-  skin?: string;
+  readonly bestScore?: number;
+  readonly nickName?: string;
+  readonly skin?: string;
 }
 export interface StorageSetOptions {
   readonly expires: number;
 }
 export interface StorageApi {
-  getJSON: (key: string) => null | StoredGameData;
-  set: (key: string, value: StoredGameData, options: StorageSetOptions) => void;
+  readonly getJSON: (key: string) => null | StoredGameData;
+  readonly set: (key: string, value: StoredGameData, options: StorageSetOptions) => void;
 }
 export interface AppProps {
-  ads?: undefined;
-  api: GameApi | null;
-  mode?: string;
-  provider?: undefined;
-  skins: SkinSource[];
-  storage: StorageApi;
+  readonly ads?: undefined;
+  readonly api: GameApi | null;
+  readonly mode?: string;
+  readonly provider?: undefined;
+  readonly skins: SkinSource[];
+  readonly storage: StorageApi;
 }
 export function App({
   api,

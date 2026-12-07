@@ -24,36 +24,36 @@ export type MinimapEnemiesContext = Pick<CanvasRenderingContext2D, 'arc' | 'begi
 
 /** What the minimap draws of an enemy: the parts of a unit it reads. */
 export interface MinimapEnemy {
-  base: MinimapEnemyBase;
-  position: MinimapEnemyPosition;
-  skin: MinimapEnemySkin;
+  readonly base: MinimapEnemyBase;
+  readonly position: MinimapEnemyPosition;
+  readonly skin: MinimapEnemySkin;
 }
 
 /** An enemy's territory. */
 export interface MinimapEnemyBase {
-  polygon: MinimapEnemyPolygon;
+  readonly polygon: MinimapEnemyPolygon;
 }
 
 /** The outline of an enemy's territory, `null` before its path is built. */
 export interface MinimapEnemyPolygon {
-  path: null | Path2D;
+  readonly path: null | Path2D;
 }
 
 /** Where an enemy's head is, in world units. */
 export interface MinimapEnemyPosition {
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
 }
 
 /** An enemy's skin: the colors the minimap draws it in. */
 export interface MinimapEnemySkin {
-  colors: MinimapEnemySkinColors;
+  readonly colors: MinimapEnemySkinColors;
 }
 
 /** The territory color (`main`) and the trail color (`back`). */
 export interface MinimapEnemySkinColors {
-  back: string;
-  main: string;
+  readonly back: string;
+  readonly main: string;
 }
 
 /**

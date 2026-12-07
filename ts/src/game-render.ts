@@ -97,8 +97,8 @@ export const DEBUG_GRAPH_HEADROOM_FACTOR = 1.1;
 export const DEBUG_GRAPH_EVENT_LINE_WIDTH = 0.5;
 let cachedGradient: CanvasGradient | undefined;
 export interface SizedGridLike {
-  height: number;
-  width: number;
+  readonly height: number;
+  readonly width: number;
 }
 export function getVerticalGradient(context: CanvasRenderingContext2D, spatialGrid2: SizedGridLike, topColor: string, bottomColor: string): CanvasGradient | undefined {
   cachedGradient = context.createLinearGradient(spatialGrid2.width / HALF_DIVISOR, 0, spatialGrid2.width / HALF_DIVISOR, spatialGrid2.height);
@@ -236,10 +236,10 @@ export function drawFaceIcon(context: CanvasRenderingContext2D, x: number, y: nu
   context.restore();
 }
 export interface AvatarBearer {
-  direction?: number;
-  position: Vector;
-  skin: Skin;
-  target?: null | Vector;
+  readonly direction?: number;
+  readonly position: Vector;
+  readonly skin: Skin;
+  readonly target?: null | Vector;
 }
 export function drawSkinLayer(config: Config, context: CanvasRenderingContext2D, unit: AvatarBearer, skinLayer: Avatar, skinLayer2: SkinLayer): void {
   const {
@@ -305,38 +305,38 @@ export function fillPath(context: CanvasRenderingContext2D, path: Path2D, fillSt
   context.fill(path);
 }
 interface Bounds {
-  bottom: number;
-  left: number;
-  right: number;
-  top: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
 }
 export interface HasBounds {
-  bounds: Bounds;
+  readonly bounds: Bounds;
 }
 interface RenderContext {
-  backHeight: number;
-  barHeight: number;
-  barWidth: number;
-  boundsInView: (target: HasBounds, padding?: number) => boolean;
-  calcMult: (a: number, b: number) => number;
-  ctx: CanvasRenderingContext2D | null;
-  devicePixelRatio: number;
-  fontSize: number;
-  game: Game;
-  halfBarHeight: number;
-  halfBarWidth: number;
-  origin: Vector;
-  padding: number;
-  pointInView: (point: Vector, padding?: number) => boolean;
-  scale: number;
-  scaler: number;
-  strokeWidth: number;
-  uiFont: string;
-  view: HTMLCanvasElement;
-  viewHeight: number;
-  viewScreenHeight: number;
-  viewScreenWidth: number;
-  viewWidth: number;
+  readonly backHeight: number;
+  readonly barHeight: number;
+  readonly barWidth: number;
+  readonly boundsInView: (target: HasBounds, padding?: number) => boolean;
+  readonly calcMult: (a: number, b: number) => number;
+  readonly ctx: CanvasRenderingContext2D | null;
+  readonly devicePixelRatio: number;
+  readonly fontSize: number;
+  readonly game: Game;
+  readonly halfBarHeight: number;
+  readonly halfBarWidth: number;
+  readonly origin: Vector;
+  readonly padding: number;
+  readonly pointInView: (point: Vector, padding?: number) => boolean;
+  readonly scale: number;
+  readonly scaler: number;
+  readonly strokeWidth: number;
+  readonly uiFont: string;
+  readonly view: HTMLCanvasElement;
+  readonly viewHeight: number;
+  readonly viewScreenHeight: number;
+  readonly viewScreenWidth: number;
+  readonly viewWidth: number;
 }
 export function drawBaseFills(renderContext: RenderContext): void {
   const {
@@ -895,10 +895,10 @@ export function renderGame(game: Game): void {
   }
 }
 interface Metric {
-  events: MetricEvents;
-  frameTime: number;
-  renderTime: number;
-  updateTime: number;
+  readonly events: MetricEvents;
+  readonly frameTime: number;
+  readonly renderTime: number;
+  readonly updateTime: number;
 }
 export function renderDebugOverlay(game: Game): void {
   const {

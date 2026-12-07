@@ -22,13 +22,13 @@ import {
 
 export type ShapeOwner = Territory | Trail;
 export interface TrailCrossing {
-  base: ShapeOwner;
-  enter: boolean;
-  intersection: Intersection;
+  readonly base: ShapeOwner;
+  readonly enter: boolean;
+  readonly intersection: Intersection;
 }
 export interface TrailIntersectionRecord {
-  intersections: TrailCrossing[];
-  point: Vector;
+  readonly intersections: TrailCrossing[];
+  readonly point: Vector;
 }
 
 export class Territory {

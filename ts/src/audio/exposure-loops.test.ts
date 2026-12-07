@@ -27,6 +27,7 @@ import {
 type Automation = readonly ['cancel' | 'ramp' | 'set', number, number];
 
 interface FakeContext extends LoopContext {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by exposure-loops.test.ts.
   currentTime: number;
   readonly gains: FakeGain[];
   readonly oscillators: FakeOscillator[];
@@ -38,12 +39,15 @@ interface FakeGain extends FakeNode, LoopGain {
 
 interface FakeNode extends LoopNode {
   readonly connections: (LoopNode | LoopParam)[];
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by exposure-loops.test.ts (disconnect).
   disconnected: boolean;
 }
 
 interface FakeOscillator extends FakeNode, LoopOscillator {
   readonly frequency: FakeParam;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by exposure-loops.test.ts (start).
   started: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by exposure-loops.test.ts (stop).
   stoppedAt: null | number;
 }
 

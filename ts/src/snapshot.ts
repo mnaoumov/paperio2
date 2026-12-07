@@ -75,40 +75,40 @@ export interface GameSnapshot {
 
 /** The `Game` fields a snapshot carries: everything that changes as the game plays. */
 export interface SnapshotFields {
-  angle: Game['angle'];
-  border: Game['border'];
-  bots: Game['bots'];
-  botSpawnLimited: Game['botSpawnLimited'];
-  currMetric: Game['currMetric'];
-  cycle: Game['cycle'];
-  direction: Game['direction'];
-  events: Game['events'];
-  fakeMouse: Game['fakeMouse'];
-  fpsSequence: Game['fpsSequence'];
-  keyboard: Game['keyboard'];
-  labels: Game['labels'];
-  last: Game['last'];
-  level: Game['level'];
-  metrics: Game['metrics'];
-  mouse: Game['mouse'];
-  notifications: Game['notifications'];
-  origin: Game['origin'];
-  particles: Game['particles'];
-  pendingGameOver: Game['pendingGameOver'];
-  player: Game['player'];
-  qas: Game['qas'];
-  quality: Game['quality'];
-  scale: Game['scale'];
-  space: Game['space'];
-  spawnSuspend: Game['spawnSuspend'];
-  square: Game['square'];
-  startTime: Game['startTime'];
-  stats: Game['stats'];
-  tailRecovered: Game['tailRecovered'];
-  timeAccumulated: Game['timeAccumulated'];
-  timings: Game['timings'];
-  topListChanged: Game['topListChanged'];
-  units: Game['units'];
+  readonly angle: Game['angle'];
+  readonly border: Game['border'];
+  readonly bots: Game['bots'];
+  readonly botSpawnLimited: Game['botSpawnLimited'];
+  readonly currMetric: Game['currMetric'];
+  readonly cycle: Game['cycle'];
+  readonly direction: Game['direction'];
+  readonly events: Game['events'];
+  readonly fakeMouse: Game['fakeMouse'];
+  readonly fpsSequence: Game['fpsSequence'];
+  readonly keyboard: Game['keyboard'];
+  readonly labels: Game['labels'];
+  readonly last: Game['last'];
+  readonly level: Game['level'];
+  readonly metrics: Game['metrics'];
+  readonly mouse: Game['mouse'];
+  readonly notifications: Game['notifications'];
+  readonly origin: Game['origin'];
+  readonly particles: Game['particles'];
+  readonly pendingGameOver: Game['pendingGameOver'];
+  readonly player: Game['player'];
+  readonly qas: Game['qas'];
+  readonly quality: Game['quality'];
+  readonly scale: Game['scale'];
+  readonly space: Game['space'];
+  readonly spawnSuspend: Game['spawnSuspend'];
+  readonly square: Game['square'];
+  readonly startTime: Game['startTime'];
+  readonly stats: Game['stats'];
+  readonly tailRecovered: Game['tailRecovered'];
+  readonly timeAccumulated: Game['timeAccumulated'];
+  readonly timings: Game['timings'];
+  readonly topListChanged: Game['topListChanged'];
+  readonly units: Game['units'];
 }
 
 /** The part of a snapshot that is cloned as one graph, so an object reachable from two places stays one object. */

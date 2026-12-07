@@ -49,6 +49,7 @@ export interface LoopContext {
 export interface LoopFilter extends LoopNode {
   readonly frequency: LoopParam;
   readonly Q: LoopParam;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by exposure-loops.ts (buildExposureVoice).
   type: BiquadFilterType;
 }
 
@@ -64,9 +65,11 @@ export interface LoopNode {
 
 export interface LoopOscillator extends LoopNode {
   readonly frequency: LoopParam;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by exposure-loops.ts (ExposureLoops.stop).
   onended: ((event: Event) => unknown) | null;
   start(when?: number): void;
   stop(when?: number): void;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by exposure-loops.ts (buildExposureVoice).
   type: OscillatorType;
 }
 
@@ -75,6 +78,7 @@ export interface LoopParam {
   cancelScheduledValues(cancelTime: number): unknown;
   linearRampToValueAtTime(value: number, endTime: number): unknown;
   setValueAtTime(value: number, startTime: number): unknown;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by ducking.test.ts, exposure-loops.test.ts, exposure-loops.ts (buildExposureVoice) and 1 more.
   value: number;
 }
 

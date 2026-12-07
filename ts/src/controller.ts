@@ -33,27 +33,34 @@ export class KeyboardModeSwitch {
   }
 }
 export interface PointerState {
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
 }
 export interface MouseButtonsState {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by controller.ts (Controller.onMouseChange).
   left: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by controller.ts (Controller.onMouseChange).
   middle: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by controller.ts (Controller.onMouseChange).
   right: boolean;
 }
 export interface ModifiersState {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by controller.ts (Controller.onKeyChange).
   alt: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by controller.ts (Controller.onKeyChange).
   ctrl: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by controller.ts (Controller.onKeyChange).
   meta: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by controller.ts (Controller.onKeyChange).
   shift: boolean;
 }
 export interface KeyCodeHandler {
-  code: number;
-  handler: () => void;
+  readonly code: number;
+  readonly handler: () => void;
 }
 export interface KeyCodeSetHandler {
-  codes: number[];
-  handler: () => void;
+  readonly codes: number[];
+  readonly handler: () => void;
 }
 
 export class Controller {

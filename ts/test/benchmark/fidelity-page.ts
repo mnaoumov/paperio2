@@ -19,10 +19,12 @@ export interface FidelityApi {
 }
 
 export interface FidelityGame {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (fly).
   autopilot: FidelityHook | null;
   readonly clock: FidelityClock;
   readonly controller: FidelityController;
   readonly direction: FidelityDirection;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (fly), rollout-fidelity.ts (forecast).
   particles: unknown[];
   readonly pendingGameOver: null | object;
   readonly player: FidelityUnit | null;
@@ -46,17 +48,25 @@ interface FidelityClock {
 }
 
 interface FidelityController {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (fly).
   down: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (fly).
   lastMouse: unknown;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (fly).
   left: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (fly).
   mouse: unknown;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (fly).
   right: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (fly).
   up: boolean;
 }
 
 interface FidelityDirection {
   normalize(): void;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (beforeInput).
   x: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (beforeInput).
   y: number;
 }
 
@@ -91,8 +101,9 @@ interface FidelityUnit {
 
 declare global {
   interface Window {
-    __fidelity: FidelityApi;
+    readonly __fidelity: FidelityApi;
     __fidelityFrame(game: FidelityGame, frame: number, randomState: number): RolloutFrame;
+    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by rollout-fidelity.ts (capture).
     __fidelityStart?: FidelityStart;
   }
 }

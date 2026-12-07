@@ -15,17 +15,17 @@ import {
 } from './graph-codec.ts';
 
 interface BothNodes {
-  both: Node2[];
-  first: Node2;
+  readonly both: Node2[];
+  readonly first: Node2;
 }
 
 interface Items {
-  items: unknown[];
+  readonly items: unknown[];
 }
 
 interface Shared {
-  list: unknown[];
-  shared: unknown;
+  readonly list: unknown[];
+  readonly shared: unknown;
 }
 
 class Node2 {

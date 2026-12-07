@@ -39,43 +39,54 @@ const TIMEOUT_MILLISECONDS = INTEGRATION_TEST_TIMEOUT_MILLISECONDS;
 const BOOT_FRAMES = 10;
 
 interface LossTestConfig extends PageConfig {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   unitSpeed: number;
 }
 
 /** The reconstruction-only fields this fixture writes; the shared harness also supports the original engine. */
 interface LossTestGame extends PaperIo2PageGame {
-  config: LossTestConfig;
+  readonly config: LossTestConfig;
   handleUnitMovements(milliseconds: number): void;
   pause(): void;
-  player: LossTestPlayer | null;
+  readonly player: LossTestPlayer | null;
   renderer(game: LossTestGame): void;
   resume(): void;
-  sounds: LossTestSounds | null;
-  space: LossTestGrid;
+  readonly sounds: LossTestSounds | null;
+  readonly space: LossTestGrid;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   units: LossTestPlayer[];
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   videoRecorder: LossTestRecorder;
 }
 
 interface LossTestGrid extends PageSpatialGrid {
-  center: LossTestPoint;
+  readonly center: LossTestPoint;
 }
 
 interface LossTestPlayer extends PageUnit {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   base: LossTestTerritory;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   cities: unknown[];
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   death: boolean;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts (leg).
   direction: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   in: unknown;
-  isPlayer: boolean;
+  readonly isPlayer: boolean;
   movement(): LossTestPoint | null;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   position: LossTestPoint;
-  track: LossTestTrail;
+  readonly track: LossTestTrail;
 }
 
 interface LossTestPoint extends PagePoint {
   clone(): LossTestPoint;
   set(x: number, y: number): LossTestPoint;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts (shrink).
   x: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts (shrink).
   y: number;
 }
 
@@ -97,14 +108,15 @@ interface LossTestSounds {
 
 interface LossTestTerritory extends PageTerritory {
   calcSquare(): void;
-  constructor: LossTestTerritoryConstructor;
-  polygon: LossTestPolygon;
+  readonly constructor: LossTestTerritoryConstructor;
+  readonly polygon: LossTestPolygon;
   remove(): void;
 }
 
 type LossTestTerritoryConstructor = new (unit: LossTestPlayer, points: LossTestPoint[]) => LossTestTerritory;
 
 interface LossTestTrail extends PageTrail {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by territory-loss.integration.test.ts.
   length: number;
   remove(): void;
 }

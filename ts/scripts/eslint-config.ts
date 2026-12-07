@@ -81,18 +81,12 @@ function getCustomPluginConfigs(): Linter.Config[] {
         'typescript-dev-toolkit/no-unused-params-members': 'error',
         'typescript-dev-toolkit/no-used-underscore-variables': 'error',
         'typescript-dev-toolkit/params-options-name-match': 'error',
+        /*
+         * Every interface and object type alias property is `readonly`. The engine's game-state shapes that the game
+         * really writes keep a disable comment that names the writer.
+         */
+        'typescript-dev-toolkit/readonly-interface-members': 'error',
         'typescript-dev-toolkit/require-method-template': 'error'
-      }
-    },
-    {
-      /*
-       * The toolkit replaced `readonly-params-options-result-members` with this rule, which covers every interface.
-       * `src/` and `test/` declare the engine's mutable game-state shapes as interfaces (666 findings when it was
-       * turned on), so for now it holds only where it is already clean; adopting it there is its own piece of work.
-       */
-      files: [...scriptFiles, ...rootConfigFiles],
-      rules: {
-        'typescript-dev-toolkit/readonly-interface-members': 'error'
       }
     }
   ]);

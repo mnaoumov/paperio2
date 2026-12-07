@@ -8,6 +8,7 @@ import {
 import { createDatabaseConnection } from './idb-connection.ts';
 
 interface AbortCounter {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by idb-connection.test.ts, idb-connection.test.ts (FakeDatabase.transaction).
   count: number;
 }
 
@@ -18,9 +19,10 @@ interface FakeFactory {
 }
 
 interface FakeOpenRequest {
-  onerror: (() => void) | null;
-  onsuccess: (() => void) | null;
-  onupgradeneeded: (() => void) | null;
+  readonly onerror: (() => void) | null;
+  readonly onsuccess: (() => void) | null;
+  readonly onupgradeneeded: (() => void) | null;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by idb-connection.test.ts (open).
   result?: FakeDatabase;
 }
 

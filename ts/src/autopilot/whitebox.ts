@@ -403,8 +403,10 @@ interface RingPoint {
 /** A wall sweep under way. */
 interface SweepState {
   /** The player's angle around the arena's centre at the last update. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by whitebox.ts (WhiteboxPilot.sweepTarget).
   lastAngle: number;
   /** How far round the arena the sweep has gone, in radians. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by whitebox.ts (WhiteboxPilot.sweepTarget).
   turned: number;
 }
 
