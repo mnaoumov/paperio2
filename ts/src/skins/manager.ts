@@ -63,6 +63,22 @@ export abstract class SkinManager {
     return list4.length;
   }
 
+  /**
+   * A manager over the same assets with no skin in use, for a second game on the page (a replay, `replay/player.ts`).
+   * The assets are shared, so whatever has loaded is loaded for both; the skins in use, the draw order and the
+   * generator are its own.
+   *
+   * @returns The new manager.
+   */
+  public fork(): SkinManager {
+    const copy = Object.create(Object.getPrototypeOf(this) as object) as SkinManager;
+    copy.assets = this.assets;
+    copy.usedBy = {};
+    copy.unusedAssets = { ...this.assets };
+    copy.rng = createRandomGenerator(1);
+    return copy;
+  }
+
   public get(name?: string, tag?: string): Skin {
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- name may be an empty string, which must trigger the fallback; `??=` would not.
     if (!name) {

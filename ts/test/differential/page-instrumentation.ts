@@ -242,13 +242,40 @@ export interface PagePolygon {
 }
 
 export interface PagePractice {
+  /** Sets a checkpoint, as the Z key does. */
+  add(): void;
   readonly checkpoints: readonly PageCheckpoint[];
   readonly deaths: number;
+  /** Ends practice, as the paused overlay's End practice does. */
+  end(): void;
   readonly options: PagePracticeOptions;
+  /** Removes the latest checkpoint, as the X key does. */
+  removeLatest(): void;
 }
 
 export interface PagePracticeOptions {
   readonly autoIntervalMilliseconds: number;
+}
+
+/** How the replay tests play a log back. */
+export interface PageReplayOptions {
+  /** Called after every replayed frame with the replay's own game. */
+  readonly onFrame?: (index: number, game: PaperIo2PageGame) => void;
+}
+
+/** What playing a replay log back reports. */
+export interface PageReplayOutcome {
+  readonly frameErrors: number;
+  readonly frames: number;
+  readonly skinsLoadingFrames: number;
+}
+
+/** The reconstruction's replay log of the current run (`src/replay/recorder.ts`), which the replay tests read. */
+export interface PageReplayRecorder {
+  finish(): Promise<null | string>;
+  /** Whether its start is taken: a run still preparing starts it on the first frame after. */
+  readonly started: boolean;
+  text(): Promise<null | string>;
 }
 
 export interface PageSegment {
@@ -265,6 +292,22 @@ export interface PageSituationSnapshot {
   readonly random: number;
   readonly seconds: number;
   readonly snapshot: unknown;
+}
+
+/** A skin asset, which the replay tests load before a run. */
+export interface PageSkinAsset {
+  load(): void;
+  readonly ready: boolean;
+}
+
+/** One skin of {@link PageSkinManager}. */
+export interface PageSkinEntry {
+  readonly asset: PageSkinAsset;
+}
+
+/** The game's skins, by name. */
+export interface PageSkinManager {
+  readonly assets: Readonly<Record<string, PageSkinEntry>>;
 }
 
 export interface PageSnapshot {
@@ -331,11 +374,17 @@ export interface PaperIo2PageApi {
   readonly captureSnapshot?: () => unknown;
   /** The reconstruction's config, there from boot; the original exposes none. */
   readonly config?: Record<string, unknown>;
+  /** Starts the reconstruction's replay log of the current run; the original has none. */
+  readonly createReplayRecorder?: (pilot: string) => PageReplayRecorder;
   /** The reconstruction's per-game stats log; the original has none. */
   readonly createStatsLog?: (pilot: string) => PageStatsLog;
   readonly decodeSnapshot?: (payload: string) => Promise<unknown>;
   readonly encodeSnapshot?: (snapshot: unknown) => Promise<string>;
   readonly game: PaperIo2PageGame;
+  /** Plays a replay log back in a game of its own; the original has none. */
+  readonly replay?: (text: string, options?: PageReplayOptions) => Promise<PageReplayOutcome>;
+  /** The current run's replay log, while one records. */
+  readonly replayRecorder?: null | PageReplayRecorder;
   readonly restoreSnapshot?: (snapshot: unknown) => void;
   /** The reconstruction's enemy-mode switch; the original has none. */
   readonly setEnemySettings?: (settings: PageEnemySettings) => void;
@@ -351,6 +400,8 @@ export interface PaperIo2PageGame {
   /** The pointer the engine steers by, in view pixels; the enemy-mode tests steer through it. */
   readonly controller: PageController;
   readonly cycle: number;
+  /** Called after every frame; the replay tests hash the canvas from one. */
+  readonly frameObservers?: (() => void)[];
   kill(unit: PageUnit | undefined, killer: null | PageUnit | undefined, reason: number): void;
   /** Where the camera was centred for the last frame; the showcase test reads it. */
   readonly origin?: null | PagePoint;
@@ -363,8 +414,12 @@ export interface PaperIo2PageGame {
   recordingAdditions?: boolean;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by autopilot-benchmark.ts (play), enemy-modes.integration.test.ts (playMode), rollout-fidelity.ts (playSeed) and 1 more.
   renderer?: unknown;
+  /** Set while a replay log records the game. */
+  readonly replayTap?: unknown;
   /** The game's seeded generator, which the bots draw from; the situation replay shifts it per trial. */
   readonly rng?: (max?: number) => number;
+  /** The skins, by name, which the replay tests load before a run. */
+  readonly skinManager?: PageSkinManager;
   readonly space: PageSpatialGrid;
   readonly startTime?: number;
   /** Set to redraw the cached leaderboard on the next frame. */

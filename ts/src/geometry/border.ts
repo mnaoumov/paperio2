@@ -20,6 +20,8 @@ export const WALL_ESCAPE_TOLERANCE = 1e-6;
 
 const MIN_WALL_SEGMENTS = 3;
 
+/** The arena wall's radius as a share of the arena's half size. */
+export const BORDER_RADIUS_FACTOR = 0.95;
 export class Border {
   public center: Vector;
   public polygon: Polygon;

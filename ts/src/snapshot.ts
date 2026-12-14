@@ -31,6 +31,7 @@ import {
   NamePool,
   Unit
 } from './entities/units.ts';
+import { copyPath } from './geometry/shapes.ts';
 import { Vector } from './geometry/vector.ts';
 import {
   Achievement,
@@ -188,7 +189,7 @@ export function cloneGraph<T>(value: T, isShared: (object: object) => boolean, i
     }
     let target: object;
     if (source instanceof Path2D) {
-      target = new Path2D(source);
+      target = copyPath(source);
       copies.set(source, target);
       return target;
     }

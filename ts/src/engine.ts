@@ -250,6 +250,31 @@ export interface GameSounds {
   /** A practice respawn restored a checkpoint. */
   onRespawn(): void;
 }
+/**
+ * Watches a game for a replay log (`replay/recorder.ts`). Only reads: a game with one plays exactly as one without.
+ */
+export interface ReplayTap {
+  /** The frame has run. */
+  afterFrame(): void;
+  /** One update has read its input: `game.direction` is what it steers by. */
+  afterInput(): void;
+  /**
+   * A frame is about to run.
+   *
+   * @param currentTime - The game clock's time the frame runs at.
+   */
+  beforeFrame(currentTime: number): void;
+  /** One update is about to read its input. */
+  beforeInput(): void;
+  /** The frame is about to draw. */
+  beforeRender(): void;
+  /**
+   * The render asked the showcase camera where to look.
+   *
+   * @param target - Its answer, or `null` when the camera follows the player.
+   */
+  cameraFollowed(target: null | Vector): void;
+}
 export interface Recorder {
   duration(): number;
   write(): void;
@@ -532,6 +557,13 @@ export class Game {
   public recordingAdditions = false;
   public renderer: ((game: Game) => void) | null;
   public replaying?: null | Replayer;
+  /**
+   * While a replay log plays this game back (`replay/player.ts`), what each update steers by in place of the
+   * pilot and `readInput`; else `null`.
+   */
+  public replayInput: (() => void) | null = null;
+  /** The replay log recording this game (`replay/recorder.ts`), else `null`. Not the original's input `recording`. */
+  public replayTap: null | ReplayTap = null;
   public rng: (n?: number) => number;
   public scale: number;
   public schemesManager: SchemeCycler;
@@ -953,6 +985,7 @@ export class Game {
     const scale = this.scale * scaler / devicePixelRatio;
     let vector: Vector;
     const followed = this.looksOriginal ? null : this.cameraFollow?.() ?? null;
+    this.replayTap?.cameraFollowed(followed);
     if (followed) {
       vector = followed;
     } else if (this.player) {
@@ -1661,6 +1694,7 @@ export class Game {
    * @param currentTime - The game clock's time at the start of the frame.
    */
   public runFrame(currentTime: number): void {
+    this.replayTap?.beforeFrame(currentTime);
     if (!this.debugView && (this.visible || this.cycle < this.config.prepareCounter)) {
       this.looped = true;
       if (this.last === 0) {
@@ -1680,6 +1714,7 @@ export class Game {
     }
     this.timings.renderStartTime = now();
     if (this.visible) {
+      this.replayTap?.beforeRender();
       this.render();
     }
     this.timings.renderEndTime = now();
@@ -1690,6 +1725,7 @@ export class Game {
     for (const observer of this.frameObservers) {
       observer();
     }
+    this.replayTap?.afterFrame();
   }
 
   public setLeaderboard(leaderboard?: Leaderboard): void {
@@ -1864,8 +1900,14 @@ export class Game {
     deltaMilliseconds += this.rng() * UPDATE_JITTER_FACTOR;
     this.spawnSuspend -= deltaMilliseconds;
     if (!this.isTest) {
-      this.autopilot?.beforeInput();
-      this.readInput(deltaMilliseconds);
+      this.replayTap?.beforeInput();
+      if (this.replayInput) {
+        this.replayInput();
+      } else {
+        this.autopilot?.beforeInput();
+        this.readInput(deltaMilliseconds);
+      }
+      this.replayTap?.afterInput();
     }
     this.angle = Math.round(Math.atan2(this.direction.y, this.direction.x) / Math.PI * ANGLE_QUANTIZATION_SCALE + ANGLE_QUANTIZATION_OFFSET) % ANGLE_QUANTIZATION_OFFSET;
     if (this.replaying) {
@@ -2105,6 +2147,10 @@ export class Game {
    * player coming back finds the game paused instead of already lost.
    */
   private handleVisibilityChange(): void {
+    if (this.replayInput) {
+      // A replay steps its own clock, frame by frame, whether the tab shows or not.
+      return;
+    }
     if (document.visibilityState === 'hidden') {
       if (this.pause()) {
         this.pausedByHiddenTab = true;

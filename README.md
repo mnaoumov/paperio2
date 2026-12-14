@@ -516,6 +516,32 @@ directories>` compares any number of logs side by side, a summary row per run
 and the area curves, then a row per death with the killer's state, whether it
 was home, how far it was from you and both headings.
 
+### Replay logs
+
+Every run also keeps a **replay log**, a second file that holds everything the
+game needs to play that run again, frame for frame: the game as the run
+started, then for each frame its game time, the random numbers it drew, where
+you steered, and the window size when it changed. A replay played from it draws
+exactly the pixels the run drew, so the log is the run, and a video can be
+made from it at any time afterwards.
+
+- **Replay** on a run's row downloads it, as
+  `paperio2-<yyyy-mm-dd-hhmm>.replay.jsonl`.
+- **Render** turns it into a video with the **Recordings** panel's size, frame
+  rate and sound, and the video then shows on the same row. It plays the run
+  hidden, faster than real time where the computer allows, and shows how far it
+  has got. Your current game pauses meanwhile. Music is never in a rendered
+  video, as in a recorded one; the sound effects are.
+- A practice run replays with its checkpoints and respawns, and its rendered
+  video is cut the same way a recorded take is.
+- **Keep**, **✕** and **Delete all** treat the replay log like the stats log.
+
+A log is about 0.7 MB a minute gzipped, against about 9.3 MB a minute for a
+720p video, so **Record every game** can stay off: keep the logs and render the
+runs worth watching. A replay is exact only in the build that recorded it,
+because another build can draw differently or play the same input another way;
+an older log is refused with a message rather than played wrong.
+
 ## Install it as an app on a Mac
 
 The live demo installs as a standalone app, with its own window, a Dock icon

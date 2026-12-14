@@ -3,7 +3,9 @@
  *
  * The menu's list of runs: one row per run with its recording (when one was taken) and its stats log, played,
  * downloaded, kept and deleted together, and a **Delete all** that spares the runs marked Keep. The row wraps its buttons
- * onto a line of their own rather than squeezing the run's start, at every width the menu can have.
+ * onto a line of their own rather than squeezing the run's start, at every width the menu can have. A run that has a replay
+ * log can download it, and render its video from it (`replay/render.ts`), which then shows on the row like a take
+ * recorded live.
  */
 
 import type { VNode } from 'preact';
@@ -14,6 +16,7 @@ import {
   useState
 } from 'preact/hooks';
 
+import type { ReplayLogState } from '../replay/ui.ts';
 import type { StatsGameRecord } from '../stats/store.ts';
 import type { StatsLogState } from '../stats/ui.ts';
 import type { RecordingRecord } from '../video/store.ts';
@@ -46,8 +49,16 @@ import {
 } from './group.ts';
 
 export interface RunsListProps {
+  readonly replay: ReplayLogState;
   readonly stats: StatsLogState;
   readonly video: VideoRecordingState;
+}
+
+/** A video being rendered from a run's replay log. */
+interface RenderProgress {
+  readonly done: number;
+  readonly id: string;
+  readonly total: number;
 }
 
 const BYTES_PER_MEGABYTE = 1_048_576;
@@ -55,6 +66,7 @@ const MILLISECONDS_PER_SECOND = 1000;
 /** Warn under the list once less than this is free. */
 const LOW_STORAGE_MEGABYTES = 1000;
 const LOW_STORAGE_BYTES = LOW_STORAGE_MEGABYTES * BYTES_PER_MEGABYTE;
+const PERCENT = 100;
 const PERCENT_DIGITS = 2;
 const PREVIEW_Z_INDEX = 1500;
 const THUMBNAIL_WIDTH = 80;
@@ -108,16 +120,18 @@ const SMALL_BUTTON_STYLE = {
  * The runs, each with its video and its stats log, and the storage they take.
  *
  * @param root0 - The props.
+ * @param root0.replay - The replay logs' state.
  * @param root0.stats - The stats logs' state.
  * @param root0.video - The recorder's state.
  * @returns The list.
  */
-export function RunsList({ stats, video }: RunsListProps): VNode<unknown> {
+export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown> {
   const runs = groupRuns(video.recordings, stats.games);
   const [preview, setPreview] = useState<null | string>(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState<null | string>(null);
+  const [rendering, setRendering] = useState<null | RenderProgress>(null);
   const [thumbnails, setThumbnails] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
     const urls = new Map<string, string>();
@@ -176,6 +190,38 @@ export function RunsList({ stats, video }: RunsListProps): VNode<unknown> {
   async function removeRuns(removed: readonly RunGroup[]): Promise<void> {
     await video.remove(removed.flatMap((run: RunGroup) => run.recordings.map((record: RecordingRecord) => record.id)));
     await stats.remove(removed.flatMap((run: RunGroup) => run.stats ? [run.stats.id] : []));
+    replay.refresh();
+  }
+  function renderVideo(run: RunGroup): void {
+    setRendering({ done: 0, id: run.id, total: 0 });
+    setError('');
+    replay.render(run.id, video.settings, (done: number, total: number) => {
+      setRendering({ done, id: run.id, total });
+    }).then(() => {
+      video.refresh();
+    }, (renderError: unknown) => {
+      setError(`The video could not be rendered: ${renderError instanceof Error ? renderError.message : String(renderError)}`);
+    }).finally(() => {
+      setRendering(null);
+    });
+  }
+  function replayButtons(run: RunGroup): VNode<unknown>[] {
+    if (!replay.ids.has(run.id)) {
+      return [];
+    }
+    const buttons = [
+      button('green run-replay', 'Replay', 'Download the replay log (JSONL): everything it takes to play the run again, frame for frame', () => {
+        replay.download(run.id, run.startedAt).catch((downloadError: unknown) => {
+          setError(`The replay log could not be read: ${downloadError instanceof Error ? downloadError.message : String(downloadError)}`);
+        });
+      })
+    ];
+    if (replay.canRender) {
+      buttons.push(button('yellow run-render', renderLabel(rendering, run.id), 'Make the video from the replay log, with the size, frame rate and sound the Recordings panel sets', () => {
+        renderVideo(run);
+      }, rendering !== null || busy !== ''));
+    }
+    return buttons;
   }
   async function toggleKeep(run: RunGroup): Promise<void> {
     const keep = !isKeptRun(run);
@@ -248,13 +294,14 @@ export function RunsList({ stats, video }: RunsListProps): VNode<unknown> {
           toggleKeep(run).catch(noop);
         }),
         ...single ? videoButtons(single) : [],
+        ...replayButtons(run),
         run.stats && button('green run-data', 'Data', 'Download the stats log (JSONL)', () => {
           if (run.stats) {
             downloadBlob(new Blob([run.stats.text], { type: 'application/x-ndjson' }), statsFileName(run.stats.startedAt));
           }
         }),
         createElement('button', {
-          'aria-label': `Delete the run of ${started}: its video and its stats log`,
+          'aria-label': `Delete the run of ${started}: its video, its stats log and its replay log`,
           'class': 'orange run-delete',
           'onClick': () => {
             if (confirm === run.id) {
@@ -265,7 +312,7 @@ export function RunsList({ stats, video }: RunsListProps): VNode<unknown> {
             }
           },
           'style': SMALL_BUTTON_STYLE,
-          'title': 'Delete the video and the stats log',
+          'title': 'Delete the video, the stats log and the replay log',
           'type': 'button'
         }, confirm === run.id ? 'Delete?' : '✕')
       )
@@ -285,7 +332,7 @@ export function RunsList({ stats, video }: RunsListProps): VNode<unknown> {
     createElement(
       'p',
       { style: { fontSize: '13px', margin: '0 0 4px', opacity: '0.85' } },
-      'Each run with its video, when one was recorded, and its stats log: area over time, captures, kills, deaths and frame times, as JSONL.'
+      'Each run with its video, when one was recorded or rendered, its stats log (area over time, captures, kills, deaths and frame times, as JSONL) and its replay log, which plays the run again frame for frame and renders its video on demand.'
     ),
     error && createElement('p', { id: 'runs-error' }, error),
     runs.map(renderRun),
@@ -364,6 +411,13 @@ function deleteAllLabel(confirming: boolean, count: number, keptCount: number): 
     return `Delete ${String(count)} run(s)?`;
   }
   return keptCount > 0 ? 'Delete all except kept' : 'Delete all';
+}
+
+function renderLabel(rendering: null | RenderProgress, id: string): string {
+  if (rendering?.id !== id) {
+    return 'Render';
+  }
+  return rendering.total > 0 ? `${String(Math.floor(PERCENT * rendering.done / rendering.total))}%` : '…';
 }
 
 function statsText(game: StatsGameRecord): string {

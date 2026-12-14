@@ -3,6 +3,9 @@
  *
  * Where the stats logs live: IndexedDB, one record per game holding the whole log, rewritten as the game goes on. Only
  * the newest {@link KEPT_STATS_GAMES} are kept; a log of an hour is about 2.5 MB.
+ *
+ * Each game's replay log (`replay/format.ts`) lives beside it in a store of its own, gzipped, under the same id, so
+ * listing the games never reads them; it is deleted and pruned with its game.
  */
 
 import type { StatsOutcome } from './format.ts';
@@ -35,8 +38,15 @@ export interface StatsGameRecord {
 export const KEPT_STATS_GAMES = 20;
 
 const DATABASE_NAME = 'paperio2-stats';
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const GAMES = 'games';
+const REPLAYS = 'replays';
+
+/** A game's replay log, gzipped. */
+export interface StoredReplay {
+  readonly data: Blob;
+  readonly id: string;
+}
 
 const connection = createDatabaseConnection({
   name: DATABASE_NAME,
@@ -44,16 +54,25 @@ const connection = createDatabaseConnection({
     if (!database.objectStoreNames.contains(GAMES)) {
       database.createObjectStore(GAMES, { keyPath: 'id' });
     }
+    if (!database.objectStoreNames.contains(REPLAYS)) {
+      database.createObjectStore(REPLAYS, { keyPath: 'id' });
+    }
   },
   version: DATABASE_VERSION
 });
 
 export async function deleteStatsGames(ids: readonly string[]): Promise<void> {
-  await write((store: IDBObjectStore) => {
-    for (const id of ids) {
-      store.delete(id);
-    }
-  });
+  await deleteGamesAndReplays(ids);
+}
+
+/**
+ * Lists the games that have a replay log.
+ *
+ * @returns Their ids.
+ */
+export async function listReplayIds(): Promise<Set<string>> {
+  const keys = await result((await connection.transaction(REPLAYS, 'readonly')).objectStore(REPLAYS).getAllKeys());
+  return new Set(keys.filter((key: IDBValidKey): key is string => typeof key === 'string'));
 }
 
 /**
@@ -67,6 +86,20 @@ export async function listStatsGames(): Promise<StatsGameRecord[]> {
 }
 
 /**
+ * Writes a game's replay log, gzipped.
+ *
+ * @param id - The game's id.
+ * @param text - The replay log.
+ */
+export async function putReplay(id: string, text: string): Promise<void> {
+  const data = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  const replay: StoredReplay = { data, id };
+  await connection.write(REPLAYS, (transaction: IDBTransaction) => {
+    transaction.objectStore(REPLAYS).put(replay);
+  });
+}
+
+/**
  * Writes a game's log, keeping a Keep mark the stored record already has, and drops the oldest unkept games past
  * {@link KEPT_STATS_GAMES}.
  *
@@ -76,12 +109,32 @@ export async function putStatsGame(record: StatsGameRecord): Promise<void> {
   await update(record.id, (stored: null | StatsGameRecord) => stored?.keep === true ? { ...record, keep: true } : record);
   const stale = (await listStatsGames()).filter((game: StatsGameRecord) => game.keep !== true).slice(KEPT_STATS_GAMES);
   if (stale.length) {
-    await write((store: IDBObjectStore) => {
-      for (const { id } of stale) {
-        store.delete(id);
-      }
-    });
+    await deleteGamesAndReplays(stale.map((game: StatsGameRecord) => game.id));
   }
+}
+
+/**
+ * Reads a game's replay log.
+ *
+ * @param id - The game's id.
+ * @returns The JSONL text, or `null` when the game has none.
+ */
+export async function readReplay(id: string): Promise<null | string> {
+  const stored = await result((await connection.transaction(REPLAYS, 'readonly')).objectStore(REPLAYS).get(id)) as StoredReplay | undefined;
+  if (!stored) {
+    return null;
+  }
+  return new Response(stored.data.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+
+/**
+ * The replay log download's file name: `paperio2-<yyyy-mm-dd-hhmm>.replay.jsonl`, in local time.
+ *
+ * @param startedAt - `Date.now()` when the game started.
+ * @returns The name.
+ */
+export function replayFileName(startedAt: number): string {
+  return `paperio2-${localStamp(startedAt)}.replay.jsonl`;
 }
 
 /**
@@ -108,6 +161,15 @@ export async function setStatsGameKeep(id: string, keep: boolean): Promise<void>
  */
 export function statsFileName(startedAt: number): string {
   return `paperio2-${localStamp(startedAt)}.jsonl`;
+}
+
+async function deleteGamesAndReplays(ids: readonly string[]): Promise<void> {
+  await connection.write([GAMES, REPLAYS], (transaction: IDBTransaction) => {
+    for (const id of ids) {
+      transaction.objectStore(GAMES).delete(id);
+      transaction.objectStore(REPLAYS).delete(id);
+    }
+  });
 }
 
 /**

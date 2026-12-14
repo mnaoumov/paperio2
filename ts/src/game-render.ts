@@ -581,12 +581,47 @@ export function drawMinimap(renderContext: RenderContext): void {
   // Observe only the own polygon that was just shown, never a bot's capture or an unclosed trail.
   game.sounds?.onMinimapDrawn(game.player.base.polygon.square() / (game.space.width * game.space.height), minimapSize / devicePixelRatio);
 }
+/** The leaderboard rows, drawn only when `game.topListChanged`; a window resize drops it, and the next frame makes a new one. */
 let spatialGrid: HTMLCanvasElement | null = null;
-window.addEventListener('resize', () => {
-  spatialGrid = null;
-}, false);
+window.addEventListener('resize', dropLeaderboardCache, false);
 /** Whether the cached leaderboard rows were drawn with the name fit, or `null` before the first frame. */
 let leaderboardFitDrawn: boolean | null = null;
+
+/**
+ * The render's cached leaderboard, which lives outside the game: a replay (`replay/player.ts`) records it at its
+ * start and swaps its own in around each of its frames.
+ */
+export interface LeaderboardCache {
+  readonly canvas: HTMLCanvasElement | null;
+  readonly fitDrawn: boolean | null;
+}
+
+/**
+ * Puts another cached leaderboard in place.
+ *
+ * @param next - The cache to draw with from now on.
+ * @returns The cache it replaced.
+ */
+/** Drops the cached leaderboard, as a window resize does: the next frame makes a new one, drawn on its next change. */
+export function dropLeaderboardCache(): void {
+  spatialGrid = null;
+}
+
+/**
+ * Reads the cached leaderboard.
+ *
+ * @returns The cache.
+ */
+export function readLeaderboardCache(): LeaderboardCache {
+  return { canvas: spatialGrid, fitDrawn: leaderboardFitDrawn };
+}
+
+export function swapLeaderboardCache(next: LeaderboardCache): LeaderboardCache {
+  const previous: LeaderboardCache = { canvas: spatialGrid, fitDrawn: leaderboardFitDrawn };
+  spatialGrid = next.canvas;
+  leaderboardFitDrawn = next.fitDrawn;
+  return previous;
+}
 /**
  * Whether the leaderboard moves bars left to fit the names. Off by the `leaderboardFitNames` config key in the
  * differential test, which compares against the original. A recording keeps it: the fit repairs the original's

@@ -310,6 +310,77 @@ export function computeCrossing(point: Vector, point2: Vector, point3: Vector): 
   }
   return 1;
 }
+/**
+ * The points each polygon path was built from, as x, y pairs. The game reshapes a polygon in place and rebuilds its path
+ * only at its owner's next capture, so a drawn path can lag behind the polygon's points; a save keeps these points for
+ * such a path, so a loaded game draws what the saved one drew. Kept beside the path rather than on the polygon, which
+ * would add an instance field the original never had.
+ */
+const polygonPathPoints = new WeakMap<Path2D, readonly number[]>();
+/** Each point takes two numbers, x then y. */
+const POINT_COORDINATES = 2;
+
+/**
+ * Reads the points a polygon path was built from.
+ *
+ * @param path - The path.
+ * @returns Its points as x, y pairs, or `undefined` for a path no polygon built.
+ */
+export function polygonPathPointsOf(path: Path2D): readonly number[] | undefined {
+  return polygonPathPoints.get(path);
+}
+
+/**
+ * Builds a polygon path from points, as {@link Polygon.calcPath} does.
+ *
+ * @param points - The points as x, y pairs.
+ * @returns The closed path.
+ */
+export function buildPolygonPath(points: readonly number[]): Path2D {
+  const path = new Path2D();
+  for (let index = 0; index < points.length; index += POINT_COORDINATES) {
+    const x = ensureNonNullable(points[index]);
+    const y = ensureNonNullable(points[index + 1]);
+    if (index === 0) {
+      path.moveTo(x, y);
+    } else {
+      path.lineTo(x, y);
+    }
+  }
+  path.closePath();
+  polygonPathPoints.set(path, points);
+  return path;
+}
+
+/**
+ * Copies a path, keeping the points a polygon path was built from.
+ *
+ * @param path - The path.
+ * @returns The copy.
+ */
+export function copyPath(path: Path2D): Path2D {
+  const copy = new Path2D(path);
+  const points = polygonPathPoints.get(path);
+  if (points) {
+    polygonPathPoints.set(copy, points);
+  }
+  return copy;
+}
+
+/**
+ * Reads a polygon's current points, as x, y pairs in the order {@link Polygon.calcPath} draws them.
+ *
+ * @param polygon - The polygon.
+ * @returns The points.
+ */
+export function polygonPoints(polygon: Polygon): number[] {
+  const points: number[] = [];
+  for (const segment of polygon.segments) {
+    points.push(segment.start.x, segment.start.y);
+  }
+  return points;
+}
+
 export class Polygon {
   public bounds: Bounds | null;
   public owner: null | ShapeOwner;
@@ -350,6 +421,7 @@ export class Polygon {
       path2D.lineTo(point.x, point.y);
     }
     path2D.closePath();
+    polygonPathPoints.set(path2D, polygonPoints(this));
     this.path = path2D;
     this.updateBounds();
   }
