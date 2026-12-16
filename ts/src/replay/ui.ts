@@ -3,7 +3,8 @@
  *
  * The page side of the replay log: every run on the `game` route records one (`recorder.ts`) from the moment the run
  * starts, and keeps it in IndexedDB beside the run's stats log (`stats/store.ts`) when the tab is hidden and when the
- * run ends. The runs list downloads it, and renders the run's video from it on demand (`render.ts`).
+ * run ends. The runs list downloads it, and renders the run's video from it on demand (`render.ts`). A log from
+ * outside (a file someone shared) is rendered the same way after its header is checked (`renderFile`).
  */
 
 import {
@@ -26,7 +27,17 @@ import {
   replayFileName
 } from '../stats/store.ts';
 import { downloadBlob } from '../video/ui.ts';
+import {
+  describeBuildMismatch,
+  readReplayHeader
+} from './format.ts';
 import { renderReplayVideo } from './render.ts';
+
+/** The run id prefix of a video made from a log file: such a run has no stats log and keeps no replay log. */
+export const IMPORTED_RUN_PREFIX = 'import:';
+
+/** Told the frames done and the frames in the log. */
+export type RenderProgressListener = (done: number, total: number) => void;
 
 export interface ReplayLogState {
   /** Whether this page can render a video: it needs a secure page and a WebCodecs video encoder. */
@@ -45,7 +56,18 @@ export interface ReplayLogState {
    * @param onProgress - Told the frames done and the frames in the log.
    * @returns The take, or `null` when none was made.
    */
-  readonly render: (id: string, settings: VideoSettings, onProgress: (done: number, total: number) => void) => Promise<null | RecordingRecord>;
+  readonly render: (id: string, settings: VideoSettings, onProgress: RenderProgressListener, signal?: AbortSignal) => Promise<null | RecordingRecord>;
+  /**
+   * Renders a replay log from a file into a stored take of a run of its own. A file that is not a replay log, has
+   * another format, or was recorded by another build is refused with a message saying so.
+   *
+   * @param text - The file's text.
+   * @param settings - The video's size, frame rate and sound.
+   * @param onProgress - Told the frames done and the frames in the log.
+   * @param signal - Cancels the render.
+   * @returns The take, or `null` when none was made.
+   */
+  readonly renderFile: (text: string, settings: VideoSettings, onProgress: RenderProgressListener, signal?: AbortSignal) => Promise<null | RecordingRecord>;
   /** Starts the run's log: call it the moment the run has started, before its first frame. */
   readonly start: () => void;
 }
@@ -124,7 +146,7 @@ export function useReplayLog(api: GameApi | null, route: string, autopilotMode: 
     }
   }
 
-  async function render(id: string, settings: VideoSettings, onProgress: (done: number, total: number) => void): Promise<null | RecordingRecord> {
+  async function render(id: string, settings: VideoSettings, onProgress: RenderProgressListener, signal?: AbortSignal): Promise<null | RecordingRecord> {
     if (!api) {
       throw new Error('the game has not started yet');
     }
@@ -132,9 +154,21 @@ export function useReplayLog(api: GameApi | null, route: string, autopilotMode: 
     if (text === null) {
       throw new Error('this run has no replay log');
     }
-    return renderReplayVideo(api, text, { onProgress, runId: id, settings });
+    return renderReplayVideo(api, text, { onProgress, runId: id, settings, ...signal ? { signal } : {} });
+  }
+
+  async function renderFile(text: string, settings: VideoSettings, onProgress: RenderProgressListener, signal?: AbortSignal): Promise<null | RecordingRecord> {
+    if (!api) {
+      throw new Error('the game has not started yet');
+    }
+    const header = readReplayHeader(text);
+    const mismatch = describeBuildMismatch(header.commit, typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null);
+    if (mismatch !== null) {
+      throw new Error(mismatch);
+    }
+    return renderReplayVideo(api, text, { onProgress, runId: `${IMPORTED_RUN_PREFIX}${crypto.randomUUID()}`, settings, ...signal ? { signal } : {} });
   }
 
   const canRender = window.isSecureContext && typeof VideoEncoder !== 'undefined';
-  return { canRender, download, ids, refresh, render, start };
+  return { canRender, download, ids, refresh, render, renderFile, start };
 }

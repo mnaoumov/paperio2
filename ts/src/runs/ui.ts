@@ -5,7 +5,8 @@
  * downloaded, kept and deleted together, and a **Delete all** that spares the runs marked Keep. The row wraps its buttons
  * onto a line of their own rather than squeezing the run's start, at every width the menu can have. A run that has a replay
  * log can download it, and render its video from it (`replay/render.ts`), which then shows on the row like a take
- * recorded live.
+ * recorded live. **Video from a game log** does the same for a log file from anywhere (a shared one, say): the video is
+ * stored as a run of its own and downloaded. A render shows a progress bar with a **Cancel**.
  */
 
 import type { VNode } from 'preact';
@@ -13,6 +14,7 @@ import type { VNode } from 'preact';
 import { createElement } from 'preact';
 import {
   useEffect,
+  useRef,
   useState
 } from 'preact/hooks';
 
@@ -54,7 +56,7 @@ export interface RunsListProps {
   readonly video: VideoRecordingState;
 }
 
-/** A video being rendered from a run's replay log. */
+/** A video being rendered from a replay log: a run's ({@link RenderProgress.id} is the run's id) or a file's. */
 interface RenderProgress {
   readonly done: number;
   readonly id: string;
@@ -72,6 +74,8 @@ const PREVIEW_Z_INDEX = 1500;
 const THUMBNAIL_WIDTH = 80;
 const THUMBNAIL_HEIGHT = 45;
 const DELETE_ALL = 'all';
+/** {@link RenderProgress.id} while a log file is rendered. */
+const IMPORT_RENDER = 'import';
 const OUTCOME_LABELS: Readonly<Record<StatsGameRecord['outcome'], string>> = { death: 'died', quit: 'left', win: 'won' };
 
 const ROW_STYLE = {
@@ -132,6 +136,8 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState<null | string>(null);
   const [rendering, setRendering] = useState<null | RenderProgress>(null);
+  const renderAbortRef = useRef<AbortController | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [thumbnails, setThumbnails] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
     const urls = new Map<string, string>();
@@ -192,17 +198,33 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
     await stats.remove(removed.flatMap((run: RunGroup) => run.stats ? [run.stats.id] : []));
     replay.refresh();
   }
-  function renderVideo(run: RunGroup): void {
-    setRendering({ done: 0, id: run.id, total: 0 });
+  function runRender(id: string, start: (onProgress: (done: number, total: number) => void, signal: AbortSignal) => Promise<null | RecordingRecord>, then: (record: null | RecordingRecord) => void = noop): void {
+    const controller = new AbortController();
+    renderAbortRef.current = controller;
+    setRendering({ done: 0, id, total: 0 });
     setError('');
-    replay.render(run.id, video.settings, (done: number, total: number) => {
-      setRendering({ done, id: run.id, total });
-    }).then(() => {
+    start((done: number, total: number) => {
+      setRendering({ done, id, total });
+    }, controller.signal).then((record: null | RecordingRecord) => {
       video.refresh();
+      then(record);
     }, (renderError: unknown) => {
-      setError(`The video could not be rendered: ${renderError instanceof Error ? renderError.message : String(renderError)}`);
+      if (!controller.signal.aborted) {
+        setError(`The video could not be rendered: ${renderError instanceof Error ? renderError.message : String(renderError)}`);
+      }
     }).finally(() => {
+      renderAbortRef.current = null;
       setRendering(null);
+    });
+  }
+  function renderVideo(run: RunGroup): void {
+    runRender(run.id, async (onProgress, signal) => replay.render(run.id, video.settings, onProgress, signal));
+  }
+  function renderLogFile(file: File): void {
+    runRender(IMPORT_RENDER, async (onProgress, signal) => replay.renderFile(await file.text(), video.settings, onProgress, signal), (record: null | RecordingRecord) => {
+      if (record) {
+        downloadVideo(record);
+      }
     });
   }
   function replayButtons(run: RunGroup): VNode<unknown>[] {
@@ -335,6 +357,16 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
       'Each run with its video, when one was recorded or rendered, its stats log (area over time, captures, kills, deaths and frame times, as JSONL) and its replay log, which plays the run again frame for frame and renders its video on demand.'
     ),
     error && createElement('p', { id: 'runs-error' }, error),
+    rendering !== null && createElement(
+      'div',
+      { id: 'render-progress', style: { alignItems: 'center', display: 'flex', gap: '8px', justifyContent: 'center', margin: '4px 0' } },
+      createElement('span', { style: DETAIL_STYLE }, rendering.id === IMPORT_RENDER ? 'Making the video from the log' : 'Rendering the video'),
+      createElement('progress', { max: Math.max(rendering.total, 1), value: rendering.done }),
+      createElement('span', { id: 'render-percent', style: DETAIL_STYLE }, renderPercent(rendering)),
+      button('orange render-cancel', 'Cancel', 'Stop the render; nothing is kept', () => {
+        renderAbortRef.current?.abort();
+      })
+    ),
     runs.map(renderRun),
     createElement(
       'p',
@@ -372,7 +404,37 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
         style: SMALL_BUTTON_STYLE,
         title: 'Every stats log in one file, oldest first; each starts with its header line.',
         type: 'button'
-      }, 'Download all data')
+      }, 'Download all data'),
+      replay.canRender && createElement('button', {
+        class: 'yellow',
+        disabled: rendering !== null || busy !== '',
+        id: 'replay-import',
+        onClick: () => {
+          fileInputRef.current?.click();
+        },
+        style: SMALL_BUTTON_STYLE,
+        title: 'Pick a replay log (.replay.jsonl) from this build and make its video, with the size, frame rate and sound the Recordings panel sets. It is listed here and downloaded.',
+        type: 'button'
+      }, 'Video from a game log'),
+      replay.canRender && createElement('input', {
+        accept: '.jsonl,.ndjson,application/x-ndjson,application/json,text/plain',
+        id: 'replay-import-file',
+        onChange: (event: Event) => {
+          const input = event.currentTarget;
+          if (input instanceof HTMLInputElement) {
+            const file = input.files?.[0];
+            input.value = '';
+            if (file) {
+              renderLogFile(file);
+            }
+          }
+        },
+        ref: (element: EventTarget | null) => {
+          fileInputRef.current = element instanceof HTMLInputElement ? element : null;
+        },
+        style: { display: 'none' },
+        type: 'file'
+      })
     ),
     preview !== null && createElement(
       'div',
@@ -414,9 +476,10 @@ function deleteAllLabel(confirming: boolean, count: number, keptCount: number): 
 }
 
 function renderLabel(rendering: null | RenderProgress, id: string): string {
-  if (rendering?.id !== id) {
-    return 'Render';
-  }
+  return rendering?.id === id ? renderPercent(rendering) : 'Render';
+}
+
+function renderPercent(rendering: RenderProgress): string {
   return rendering.total > 0 ? `${String(Math.floor(PERCENT * rendering.done / rendering.total))}%` : '…';
 }
 

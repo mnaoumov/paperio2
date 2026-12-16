@@ -647,6 +647,23 @@ from it on demand** (`ts/src/replay/`, owner decision 2026-12: keep the log, mak
   time): 40 MB raw, 18 MB gzipped, about 0.9 MB a minute gzipped (a 2-minute run measured 0.73, the start payload about
   0.6 MB of it), against 9.3 MB a minute for a 720p30 take, so "Record every game" stays off by default. Every frame but
   frame 0 matched, and the replay took about 5 minutes of wall time on a loaded 2-core machine.
+- **Video from a game log** (`#replay-import` and its hidden `#replay-import-file` input under the runs list, owner request
+  2026-12-07): `ReplayLogState.renderFile` reads only the file's first line (`readReplayHeader`), refuses another
+  build with `describeBuildMismatch` (both commits named; `api.replay` refuses it too), and renders through the same
+  `renderReplayVideo` under a run id `import:<uuid>`, so the take is a run row of its own with no stats or replay
+  log, and its MP4 is downloaded at once. The imported log is not stored. Every render (a run's or a file's) shows
+  `#render-progress` with a Cancel that aborts the replay through its `signal`; a cancelled take is discarded.
+  `api.replay` refuses before the live game exists (it shares that game's skins).
+- **The replay canvas is sized before the take starts** (`sizeViewForFirstFrame` in `replay/render.ts`): the recorder
+  sizes its video from the canvas when it starts, and a fresh canvas is 300x150 until the game's first render resizes it
+  (`Game.getRenderContext`, client size times `quality`), so every rendered video came out 300x150 until the test
+  below decoded one. The render then finds the size right and leaves it, so the pixels are unchanged.
+- **Proven through the page by** `test/differential/replay-video.integration.test.ts`: a short run's log is picked in a
+  fresh page's file input, refused once its header names another build, then rendered, listed and downloaded, and every
+  decoded video frame matches the replay's canvas at its time (measured: PSNR min 40.3 dB, mean 43.2 dB at 1280x720,
+  against 17.2 dB for the frame 30 later). Recording needs a secure page, so that file launches Chrome with
+  `--unsafely-treat-insecure-origin-as-secure=http://paperio2.test` (`launchBrowser`'s `extraArgs`). The page's
+  commit is the esbuild define `BUILD_COMMIT`, not a global, so a test reads it from `dist/build.json`.
 - **The replay yields to the event loop every 60 frames** (`YIELD_EVERY_FRAMES`, through a `MessageChannel`, never
   `setTimeout`, which the harness runs only on its virtual clock). Before it, a 15-minute replay held the main thread
   for minutes: no progress painted, and the proof's next page call timed out at puppeteer's 3 minutes.

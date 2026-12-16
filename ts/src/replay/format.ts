@@ -156,6 +156,21 @@ export function decodeReplayNumber(value: ReplayNumber): number {
 }
 
 /**
+ * Says whether a page can replay a log, from the two builds' commits: the words a player sees before a log from
+ * another build is refused (see {@link assertSameBuild}).
+ *
+ * @param logCommit - The commit the log was recorded by, or `null` when that build was made outside a checkout.
+ * @param pageCommit - The commit this page was built from, or `null` outside a checkout.
+ * @returns `null` when the page replays the log, else why it does not.
+ */
+export function describeBuildMismatch(logCommit: null | string, pageCommit: null | string): null | string {
+  if (logCommit === null || pageCommit === null || logCommit === pageCommit) {
+    return null;
+  }
+  return `This log was recorded by build ${logCommit}, and this page is build ${pageCommit}. A replay is exact only on the build that recorded it, so it can only be made into a video by build ${logCommit}.`;
+}
+
+/**
  * Writes a number so that reading it back gives the same double.
  *
  * @param value - The number.
@@ -216,6 +231,33 @@ export function parseReplay(text: string): ParsedReplay {
     return frame;
   });
   return { frames, header };
+}
+
+/**
+ * Reads only a replay log's first line, so a picked file is checked before the whole log is parsed.
+ *
+ * @param text - The JSONL text.
+ * @returns The header.
+ */
+export function readReplayHeader(text: string): ReplayHeader {
+  const end = text.indexOf('\n');
+  const first = (end === -1 ? text : text.slice(0, end)).trim();
+  if (first === '') {
+    throw new Error('The replay log is empty');
+  }
+  let header: unknown;
+  try {
+    header = JSON.parse(first);
+  } catch {
+    throw new Error('This is not a replay log: its first line is not JSON');
+  }
+  if (!isReplayHeader(header)) {
+    throw new Error('This is not a replay log');
+  }
+  if (header.version !== REPLAY_FORMAT_VERSION) {
+    throw new Error(`This replay log has format ${String(header.version)}; this page reads ${String(REPLAY_FORMAT_VERSION)}`);
+  }
+  return header;
 }
 
 /**

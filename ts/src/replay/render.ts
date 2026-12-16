@@ -6,6 +6,7 @@
  * fast as the encoder keeps up, so a minute of play takes seconds to a minute to render.
  */
 
+import type { Game } from '../engine.ts';
 import type { GameApi } from '../game-api.ts';
 import type {
   CodecChoice,
@@ -59,6 +60,7 @@ export async function renderReplayVideo(api: GameApi, text: string, options: Ren
   try {
     await api.replay(text, {
       beforeStart: (game): void => {
+        sizeViewForFirstFrame(game);
         game.sounds = new ReplayCues(game);
         recorder = VideoRecorder.start(
           game,
@@ -106,4 +108,22 @@ async function drainEncoder(recorder: null | VideoRecorder): Promise<void> {
 
 async function finishTake(recorder: null | VideoRecorder): Promise<null | RecordingRecord> {
   return recorder ? recorder.stop('user') : null;
+}
+
+/**
+ * Gives the replay's canvas the pixel size its first frame will give it (`Game.getRenderContext`), before the take
+ * starts. The recorder sizes its video from the canvas when it starts, and a fresh canvas is 300x150 until the game's
+ * first render resizes it, so without this every rendered video came out 300x150. The render then finds the size
+ * already right and leaves the canvas alone, so the replay draws the same pixels.
+ *
+ * @param game - The replay's game.
+ */
+function sizeViewForFirstFrame(game: Game): void {
+  const { view } = game;
+  const width = Math.trunc(view.clientWidth * game.quality);
+  const height = Math.trunc(view.clientHeight * game.quality);
+  if (view.width !== width || view.height !== height) {
+    view.width = width;
+    view.height = height;
+  }
 }

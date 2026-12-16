@@ -66,7 +66,7 @@ const BOOT_POLL_MILLISECONDS = 50;
 const HTTP_NOT_FOUND = 404;
 const HTTP_OK = 200;
 const SNAPSHOT_INTERVAL_FRAMES = 30;
-const DEFAULT_HOST = 'paperio2.test';
+export const DEFAULT_HOST = 'paperio2.test';
 const PLAYER_PATH_INTERVAL_FRAMES = 150;
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
@@ -194,10 +194,11 @@ export async function applyFrameInput(page: Page, scenario: Scenario, frame: num
  *
  * @param protocolTimeout - How long one page call may run, in milliseconds. Left out, it is puppeteer's default of 3
  *   minutes times INTEGRATION_TIMEOUT_SCALE. A long benchmark chunk can run for minutes under load.
+ * @param extraArgs - More Chrome switches, such as one that makes the harness origin a secure one.
  * @returns The browser.
  */
-export async function launchBrowser(protocolTimeout = DEFAULT_PROTOCOL_TIMEOUT_MILLISECONDS): Promise<Browser> {
-  return launchBrowserAttempt(protocolTimeout, 1);
+export async function launchBrowser(protocolTimeout = DEFAULT_PROTOCOL_TIMEOUT_MILLISECONDS, extraArgs: readonly string[] = []): Promise<Browser> {
+  return launchBrowserAttempt(protocolTimeout, 1, extraArgs);
 }
 
 export async function openVariant(browser: Browser, variant: Variant, scenario: Scenario, options: OpenVariantOptions = {}): Promise<Page> {
@@ -384,11 +385,11 @@ async function interceptHost(page: Page, pageOrigin: string, bundle: PinnedBundl
   });
 }
 
-async function launchBrowserAttempt(protocolTimeout: number, attempt: number): Promise<Browser> {
+async function launchBrowserAttempt(protocolTimeout: number, attempt: number, extraArgs: readonly string[]): Promise<Browser> {
   const executablePath = process.env['CHROME_PATH'];
   try {
     return await launch({
-      args: [...process.env['CI'] ? ['--no-sandbox'] : [], NO_HTTPS_UPGRADE_FLAG, SOFTWARE_CANVAS_FLAG],
+      args: [...process.env['CI'] ? ['--no-sandbox'] : [], NO_HTTPS_UPGRADE_FLAG, SOFTWARE_CANVAS_FLAG, ...extraArgs],
       defaultViewport: VIEWPORT,
       headless: true,
       protocolTimeout,
@@ -402,7 +403,7 @@ async function launchBrowserAttempt(protocolTimeout: number, attempt: number): P
     // A CI runner now and then starts Chrome so slowly that puppeteer gives up waiting for its WS endpoint; the
     // next start almost always comes up at once, so a seed is not lost to it.
     console.error(`Browser launch attempt ${String(attempt)} of ${String(LAUNCH_ATTEMPTS)} timed out (${error.message}); retrying.`);
-    return launchBrowserAttempt(protocolTimeout, attempt + 1);
+    return launchBrowserAttempt(protocolTimeout, attempt + 1, extraArgs);
   }
 }
 

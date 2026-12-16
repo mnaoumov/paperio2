@@ -215,6 +215,11 @@ export function createGameApi(config: Config, language: Language, createSkinMana
     gameApi.replay = async (text: string, options?: PlayReplayOptions): Promise<ReplayOutcome> => {
       const replay = parseReplay(text);
       assertSameBuild(replay.header, typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null);
+      // The replay shares the live game's skins, and the live game exists only once the canvas has mounted.
+      const live: unknown = Reflect.get(gameApi, 'game');
+      if (live === undefined) {
+        throw new Error('The game is still loading; try again in a moment');
+      }
       return playReplay(replay, gameApi.game, options);
     };
     gameApi.captureSnapshot = (): GameSnapshot => captureSnapshot(gameApi.game);
