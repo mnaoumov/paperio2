@@ -8,9 +8,11 @@ import {
   assertSameBuild,
   base64ToGunzip,
   decodeReplayNumber,
+  describeBuildMismatch,
   encodeReplayNumber,
   gzipToBase64,
   parseReplay,
+  readReplayHeader,
   REPLAY_FORMAT,
   REPLAY_FORMAT_VERSION,
   serializeReplay
@@ -83,5 +85,36 @@ describe('gzipToBase64', () => {
       bytes[index] = (index * 7919) % 251;
     }
     expect(await base64ToGunzip(await gzipToBase64(bytes))).toEqual(bytes);
+  });
+});
+
+describe('readReplayHeader', () => {
+  it('reads the first line only', () => {
+    expect(readReplayHeader(`${HEADER}\nnot json\n`).format).toBe(REPLAY_FORMAT);
+  });
+
+  it('refuses a file that is not a replay log', () => {
+    expect(() => readReplayHeader('')).toThrow('empty');
+    expect(() => readReplayHeader('PK\u0003\u0004')).toThrow('not a replay log');
+    expect(() => readReplayHeader('{"format":"paperio2-stats"}\n')).toThrow('not a replay log');
+  });
+
+  it('refuses another format version', () => {
+    const other = JSON.stringify({ format: REPLAY_FORMAT, start: 'gz:', version: REPLAY_FORMAT_VERSION + 1 });
+    expect(() => readReplayHeader(other)).toThrow(`format ${String(REPLAY_FORMAT_VERSION + 1)}`);
+  });
+});
+
+describe('describeBuildMismatch', () => {
+  it('passes the same build, and a build made outside a checkout', () => {
+    expect(describeBuildMismatch('abc1234', 'abc1234')).toBeNull();
+    expect(describeBuildMismatch(null, 'abc1234')).toBeNull();
+    expect(describeBuildMismatch('abc1234', null)).toBeNull();
+  });
+
+  it('names both builds when they differ', () => {
+    const message = describeBuildMismatch('abc1234', 'def5678');
+    expect(message).toContain('abc1234');
+    expect(message).toContain('def5678');
   });
 });

@@ -532,6 +532,13 @@ made from it at any time afterwards.
   hidden, faster than real time where the computer allows, and shows how far it
   has got. Your current game pauses meanwhile. Music is never in a rendered
   video, as in a recorded one; the sound effects are.
+- **Video from a game log**, under the runs, does the same for a log file from
+  anywhere, such as one someone sent you: pick the `.replay.jsonl` file and
+  the page plays it hidden and makes the video with the same settings. The
+  video is downloaded at once and listed as a run of its own, dated when it was
+  made. A file that is not a replay log, or that another version of the game
+  recorded, is refused with a message that names both versions.
+- A render shows a progress bar, and **Cancel** stops it and keeps nothing.
 - A practice run replays with its checkpoints and respawns, and its rendered
   video is cut the same way a recorded take is.
 - **Keep**, **✕** and **Delete all** treat the replay log like the stats log.
