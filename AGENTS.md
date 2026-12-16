@@ -638,8 +638,13 @@ from it on demand** (`ts/src/replay/`, owner decision 2026-12: keep the log, mak
   live canvas only:** state, draw calls and two replays all agree, and the UI-path test matches from frame 0, so it is
   a Chrome raster artifact of a canvas's first recorded frame, not game state. The proof lists it and fails only on a
   later frame.
-- **Size:** measured on 2026-12-14 at about 0.73 MB a minute gzipped (a 2-minute whitebox run, start payload included,
-  about 0.6 MB of it), against 9.3 MB a minute for a 720p30 take, so "Record every game" stays off by default.
+- **Size:** measured on 2026-12-15 by the 15-minute proof (seed 65, uneven frames, 54,000 frames, 19.7 minutes of game
+  time): 40 MB raw, 18 MB gzipped, about 0.9 MB a minute gzipped (a 2-minute run measured 0.73, the start payload about
+  0.6 MB of it), against 9.3 MB a minute for a 720p30 take, so "Record every game" stays off by default. Every frame but
+  frame 0 matched, and the replay took about 5 minutes of wall time on a loaded 2-core machine.
+- **The replay yields to the event loop every 60 frames** (`YIELD_EVERY_FRAMES`, through a `MessageChannel`, never
+  `setTimeout`, which the harness runs only on its virtual clock). Before it, a 15-minute replay held the main thread
+  for minutes: no progress painted, and the proof's next page call timed out at puppeteer's 3 minutes.
 
 ## Enemy modes
 

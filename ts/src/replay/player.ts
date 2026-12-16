@@ -133,6 +133,11 @@ const LOOK_ONLY_RECORDER: FrameRecorder = {
 
 const DEFAULT_SKIN_TIMEOUT_MILLISECONDS = 30_000;
 const SKIN_POLL_MILLISECONDS = 50;
+/**
+ * How many frames the replay plays between two yields to the event loop. Without them a long replay held the page's
+ * main thread for minutes: no progress was painted and no other page call could run until it ended.
+ */
+const YIELD_EVERY_FRAMES = 60;
 
 interface HostTimer {
   readonly callback: () => void;
@@ -300,6 +305,9 @@ export async function playReplay(replay: ParsedReplay, live: Game, options: Play
         swapOut();
       }
       await options.onFrame?.(frameIndex, replayGame);
+      if ((frameIndex + 1) % YIELD_EVERY_FRAMES === 0) {
+        await yieldToEventLoop();
+      }
     }
     if (drawIndex !== draws.length) {
       throw new ReplayMismatchError(`the log holds ${String(draws.length - drawIndex)} random number(s) the game never drew`, frameIndex);
@@ -482,4 +490,19 @@ function writeModuleState(state: ModuleState): void {
   setNextId(state.nextId);
   Vector.restorePool(state.pool);
   Vector.space = state.space;
+}
+
+/**
+ * Lets the page run its tasks once. A message rather than `setTimeout`, which a page may slow down or (in the tests'
+ * harness) run only on its own virtual clock.
+ */
+async function yieldToEventLoop(): Promise<void> {
+  await new Promise<void>((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (): void => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
 }

@@ -536,7 +536,7 @@ made from it at any time afterwards.
   video is cut the same way a recorded take is.
 - **Keep**, **✕** and **Delete all** treat the replay log like the stats log.
 
-A log is about 0.7 MB a minute gzipped, against about 9.3 MB a minute for a
+A log is about 0.7-0.9 MB a minute gzipped, against about 9.3 MB a minute for a
 720p video, so **Record every game** can stay off: keep the logs and render the
 runs worth watching. A replay is exact only in the build that recorded it,
 because another build can draw differently or play the same input another way;

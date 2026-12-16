@@ -68,7 +68,6 @@ interface ProofResult {
   readonly logBytes: number;
   readonly logFrames: number;
   readonly minutes: number;
-  readonly replayMilliseconds: number;
   readonly skinsLoadingFrames: number;
 }
 
@@ -166,6 +165,8 @@ try {
     }
     process.stdout.write(`played ${String(played)} frames, ${(100 * state.percent).toFixed(2)}%${state.dead ? ', dead' : ''}\n`);
   }
+  // The page reads a virtual clock, so the replay is timed here.
+  const replayStarted = performance.now();
   // The replay outlasts puppeteer's page-call timeout, so it runs in the page on its own and is polled.
   await page.evaluate((listed: number): void => {
     const status: ProofStatus = { done: 0, error: null, result: null };
@@ -178,7 +179,6 @@ try {
       const liveFrames = Reflect.get(window, '__liveFrames') as ImageData[];
       const differences: FrameDifference[] = [];
       let differingFrames = 0;
-      const started = performance.now();
       if (!api.replay) {
         throw new Error('This build has no replay log.');
       }
@@ -223,7 +223,6 @@ try {
         logBytes: text.length,
         logFrames: outcome.frames,
         minutes: ((last.t ?? 0) - (first.t ?? 0)) / 60_000,
-        replayMilliseconds: performance.now() - started,
         skinsLoadingFrames: outcome.skinsLoadingFrames
       };
     }
@@ -245,6 +244,7 @@ try {
     result = status.result;
     process.stdout.write(`replayed ${String(status.done)} frames\n`);
   }
+  const replayMilliseconds = performance.now() - replayStarted;
   const perMinute = result.gzipBytes / result.minutes;
   const listedDifferences = result.differences.map(({ frame, pixels }) => `${String(frame)} (${pixels === -1 ? 'pixels not kept' : `${String(pixels)} px`})`).join(', ');
   process.stdout.write(`${
@@ -253,7 +253,7 @@ try {
       `frames whose pixels differ: ${String(result.differingFrames)}${listedDifferences ? `: ${listedDifferences}` : ''}`,
       `frames that threw: ${String(result.frameErrors)}; frames with a skin loading: ${String(result.skinsLoadingFrames)}`,
       `log ${(result.logBytes / BYTES_PER_KILOBYTE).toFixed(0)} KB, gzipped ${(result.gzipBytes / BYTES_PER_KILOBYTE).toFixed(0)} KB, ${(perMinute / BYTES_PER_KILOBYTE).toFixed(0)} KB per minute gzipped (${(100 * perMinute / VIDEO_BYTES_PER_MINUTE).toFixed(1)}% of a 720p30 take's 9.3 MB)`,
-      `replay took ${(result.replayMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1)} s for ${(result.minutes * SECONDS_PER_MINUTE).toFixed(0)} s of play`
+      `replay took ${(replayMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1)} s for ${(result.minutes * SECONDS_PER_MINUTE).toFixed(0)} s of play`
     ].join('\n')
   }\n`);
   // The live canvas's first recorded frame can differ by antialiasing alone (AGENTS.md, Replay logs); any later frame fails.
