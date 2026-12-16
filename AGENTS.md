@@ -610,8 +610,13 @@ from it on demand** (`ts/src/replay/`, owner decision 2026-12: keep the log, mak
   and player position every 60 frames, which turns a mismatch into a `ReplayMismatchError` naming the frame).
 - **Hooks, all `null` unless a log records:** `Game.replayTap` (frame start and end), `Game.replayInput` (the replay
   writes the direction before `readInput`), `GameClock.tap` (a game timer firing, logged as a `timer` event with its
-  due time), and `Practice.tap` (checkpoint, remove, end, so a practice run replays with its respawns). The differential
-  suite plays with none of them set.
+  due time), and `Practice.tap` (checkpoint, remove, end, so a practice run replays with its respawns).
+- **The recorder runs in the differential suite's pages too** (the UI starts one on every `game` route), so **it must
+  make no call the harness traces**: nothing on `CanvasRenderingContext2D`, `Path2D` or `CanvasGradient` of the page.
+  Its start snapshot shares the game's paths (`captureSnapshot(game, true)`, since the save rebuilds every path from
+  points) instead of copying them with `new Path2D`, and it reads the cached leaderboard through `createImageBitmap`
+  and an `OffscreenCanvas` rather than `getImageData` on the cache. Each of those two calls once failed all six
+  scenarios at frame 121 (the run's start), the frame where the recorder begins.
 - **The player** (`replay/player.ts`) builds a second `Game` on a hidden canvas with its own clock, forks the live
   skin manager, and swaps the module-level state (id counter, vector pool, spatial grid, the leaderboard cache,
   `Math.random`, `devicePixelRatio`) in around each replayed frame and back out after it, so the paused live game is

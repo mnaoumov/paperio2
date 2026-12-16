@@ -290,7 +290,8 @@ export class ReplayRecorder implements ClockTap, PracticeTap, ReplayTap {
     if (this.finished || this.started || game.preparing()) {
       return;
     }
-    const captured = captureSnapshot(game);
+    // The save below rebuilds every path from points, so the snapshot shares the paths rather than copy them.
+    const captured = captureSnapshot(game, true);
     // Spent particles wait for a real-time sweep and are never drawn; a run can start with thousands of them.
     const snapshot = { ...captured, graph: { ...captured.graph, fields: { ...captured.graph.fields, particles: captured.graph.fields.particles.filter((particle) => particle.time > 0) } } };
     const leaderboard = readLeaderboard();
@@ -352,12 +353,22 @@ function readFlags(game: Game): number {
  */
 async function readLeaderboard(): Promise<ReplayLeaderboard> {
   const { canvas, fitDrawn } = readLeaderboardCache();
-  const context = canvas?.getContext('2d');
-  if (!canvas || !context) {
+  if (!canvas) {
     return { fitDrawn, image: null };
   }
   const { height, width } = canvas;
-  const pixels = width > 0 && height > 0 ? context.getImageData(0, 0, width, height).data : new Uint8ClampedArray();
+  // Read through a bitmap (taken now, before any await) and a canvas of our own, never with a call on the game's own
+  // Context: the differential harness records every call made there, and the original game makes no such read.
+  const bitmap = width > 0 && height > 0 ? createImageBitmap(canvas) : null;
+  let pixels = new Uint8ClampedArray();
+  if (bitmap) {
+    const copy = new OffscreenCanvas(width, height).getContext('2d');
+    if (!copy) {
+      return { fitDrawn, image: null };
+    }
+    copy.drawImage(await bitmap, 0, 0);
+    pixels = copy.getImageData(0, 0, width, height).data;
+  }
   const image: ReplayImage = { data: await gzipToBase64(new Uint8Array(pixels.buffer)), height, width };
   return { fitDrawn, image };
 }

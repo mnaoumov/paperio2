@@ -141,9 +141,12 @@ export function canCaptureSnapshot(game: Game): boolean {
  * Takes a full snapshot of the game. Call it between frames.
  *
  * @param game - The game.
+ * @param sharePaths - Keep pointing at the game's `Path2D` objects instead of copying them. Only for a snapshot that
+ *   goes straight into a save, which rebuilds every path from points and never reads one: a copy is a `new Path2D`
+ *   call the original game never makes, and the replay log takes this snapshot at every run's start.
  * @returns The snapshot.
  */
-export function captureSnapshot(game: Game): GameSnapshot {
+export function captureSnapshot(game: Game, sharePaths = false): GameSnapshot {
   const { skinManager } = game;
   const usedSkins = Object.keys(skinManager.usedBy).map((name: string): UsedSkinsEntry => ({ name, skins: [...ensureNonNullable(skinManager.usedBy[name])] }));
   const skinsInUse = usedSkins.flatMap((entry) => entry.skins);
@@ -154,7 +157,7 @@ export function captureSnapshot(game: Game): GameSnapshot {
   };
   return {
     clockTime: game.clock.now(),
-    graph: cloneSnapshotGraph(game, graph),
+    graph: cloneSnapshotGraph(game, graph, sharePaths),
     nameManagerPool: [...game.nameManager.pool],
     nameManagerSeed: readRandomSeed(game.nameManager.rng),
     nextId: peekNextId(),
@@ -245,7 +248,7 @@ export function cloneGraph<T>(value: T, isShared: (object: object) => boolean, i
  * @param snapshot - A snapshot taken of this game, or loaded into it.
  */
 export function restoreSnapshot(game: Game, snapshot: GameSnapshot): void {
-  const graph = cloneSnapshotGraph(game, snapshot.graph);
+  const graph = cloneSnapshotGraph(game, snapshot.graph, false);
   game.clock.clearTimers();
   game.clock.setNow(snapshot.clockTime);
   for (const timer of snapshot.timers) {
@@ -278,10 +281,10 @@ export function restoreSnapshot(game: Game, snapshot: GameSnapshot): void {
   syncBotStates(game);
 }
 
-function cloneSnapshotGraph(game: Game, graph: SnapshotGraph): SnapshotGraph {
+function cloneSnapshotGraph(game: Game, graph: SnapshotGraph, sharePaths: boolean): SnapshotGraph {
   const sharedInstances = new Set<object>([...ENEMY_STATE_TABLES, game, game.config, game.language]);
   return cloneGraph(graph, (object: object) => {
-    if (sharedInstances.has(object) || object instanceof Node || object instanceof CanvasPattern || object instanceof CanvasGradient) {
+    if (sharedInstances.has(object) || object instanceof Node || object instanceof CanvasPattern || object instanceof CanvasGradient || (sharePaths && object instanceof Path2D)) {
       return true;
     }
     return object instanceof Skin || object instanceof Asset || object instanceof DisplayList || object instanceof SkinManager || object instanceof Achievement || object instanceof AchievementStore || object instanceof SchemeCycler || object instanceof NamePool || object instanceof Controller || object instanceof GameClock;
