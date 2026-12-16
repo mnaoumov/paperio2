@@ -127,6 +127,16 @@ export class VideoRecorder implements FrameRecorder {
   }
 
   /**
+   * How many frames wait in the encoder; a replay rendered into a take (`replay/render.ts`) waits while it is high, where a
+   * live take drops frames instead.
+   *
+   * @returns The encoder's queue.
+   */
+  public get encodeQueueSize(): number {
+    return this.encoder.encodeQueueSize;
+  }
+
+  /**
    * The take's kept size so far.
    *
    * @returns Bytes.

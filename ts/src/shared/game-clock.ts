@@ -7,6 +7,18 @@ export interface ClockHost {
   setTimeout(callback: () => void, delay: number): number;
 }
 
+/** Told around each timer callback, so a replay log (`replay/recorder.ts`) can place it between two frames. */
+export interface ClockTap {
+  /** A timer's callback has run (or thrown). */
+  afterTimer(): void;
+  /**
+   * A timer's callback is about to run.
+   *
+   * @param due - The game time it fell due at.
+   */
+  beforeTimer(due: number): void;
+}
+
 /** A timer that has not fired yet, as a snapshot keeps it. */
 export interface PendingTimer {
   readonly callback: () => void;
@@ -42,6 +54,9 @@ const browserHost: ClockHost = {
  * like the original engine, which read the real clock directly.
  */
 export class GameClock {
+  /** Told around each timer callback while a replay log records, else `null`. */
+  public tap: ClockTap | null = null;
+
   public get isPaused(): boolean {
     return this.pausedAt !== null;
   }
@@ -163,7 +178,17 @@ export class GameClock {
   private arm(timer: ClockTimer, delay: number): void {
     timer.handle = this.host.setTimeout(() => {
       this.timers.delete(timer);
-      timer.callback();
+      const { tap } = this;
+      if (!tap) {
+        timer.callback();
+        return;
+      }
+      tap.beforeTimer(timer.due);
+      try {
+        timer.callback();
+      } finally {
+        tap.afterTimer();
+      }
     }, delay);
   }
 }

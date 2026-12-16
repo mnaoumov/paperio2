@@ -109,6 +109,8 @@ export interface VideoRecordingState {
   readonly estimate: null | StorageEstimate;
   readonly message: string;
   readonly recordings: readonly RecordingRecord[];
+  /** Reads the takes again, after something else stored one (a video rendered from a replay log). */
+  readonly refresh: () => void;
   /** Deletes takes; resolves once they are gone and the list is read again. */
   readonly remove: (ids: readonly string[]) => Promise<void>;
   /** Marks takes Keep, or takes the mark off, then prunes the automatic takes past the newest few. */
@@ -542,7 +544,7 @@ export function useVideoRecording(api: GameApi | null, route: string, runId: nul
     }
   }, [route]);
 
-  return { active, discard, estimate, message, recordings, remove, setKeep, setSettings, settings, startOrStop, unsupported };
+  return { active, discard, estimate, message, recordings, refresh, remove, setKeep, setSettings, settings, startOrStop, unsupported };
 }
 
 function errorText(error: unknown): string {

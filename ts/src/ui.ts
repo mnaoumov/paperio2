@@ -28,6 +28,7 @@ import type {
 import type { GameApi } from './game-api.ts';
 import type { GhostRaceState } from './ghost/ui.ts';
 import type { Language } from './i18n.ts';
+import type { ReplayLogState } from './replay/ui.ts';
 import type { SaveSummary } from './save-format.ts';
 import type { SkinSource } from './skins/skin.ts';
 import type { GameSnapshot } from './snapshot.ts';
@@ -67,6 +68,7 @@ import {
   readRecordingAdditions,
   writeRecordingAdditions
 } from './recording.ts';
+import { useReplayLog } from './replay/ui.ts';
 import { useRunId } from './runs/run-id.ts';
 import { RunsList } from './runs/ui.ts';
 import {
@@ -263,6 +265,7 @@ export interface MenuScreenProps {
   readonly provider?: undefined;
   readonly recordingAdditions: boolean;
   readonly removeSave: (id: string) => void;
+  readonly replay: ReplayLogState;
   readonly route: Dispatch<string>;
   readonly saves: readonly SaveSummary[];
   readonly setLanguage: Dispatch<Language | undefined>;
@@ -290,6 +293,7 @@ export function MenuScreen({
   practiceMode,
   recordingAdditions,
   removeSave,
+  replay,
   route,
   saves,
   setMinimapEnemies,
@@ -321,6 +325,7 @@ export function MenuScreen({
     practiceMode,
     recordingAdditions,
     removeSave,
+    replay,
     saves,
     setMinimapEnemies,
     setPracticeMode,
@@ -464,6 +469,7 @@ interface ExtrasSectionsProps {
   readonly practiceMode: boolean;
   readonly recordingAdditions: boolean;
   readonly removeSave: (id: string) => void;
+  readonly replay: ReplayLogState;
   readonly saves: readonly SaveSummary[];
   readonly setMinimapEnemies: (minimapEnemies: boolean) => void;
   readonly setPracticeMode: (practiceMode: boolean) => void;
@@ -482,6 +488,7 @@ function renderExtrasSections({
   practiceMode,
   recordingAdditions,
   removeSave,
+  replay,
   saves,
   setMinimapEnemies,
   setPracticeMode,
@@ -552,6 +559,7 @@ function renderExtrasSections({
         state: video
       }),
       createElement(RunsList, {
+        replay,
         stats,
         video
       })
@@ -726,6 +734,8 @@ export interface GameScreenProps {
   readonly bestScore: number;
   readonly lastPercent?: number;
   readonly nickName: string;
+  /** Called the moment the run has started, before its first frame: the replay log starts here. */
+  readonly onRunStarted: () => void;
   /** A saved game to start from, which makes the run practice. */
   readonly pendingLoad: GameSnapshot | null;
   readonly practiceMode: boolean;
@@ -742,6 +752,7 @@ export function GameScreen({
   bestScore,
   lastPercent,
   nickName,
+  onRunStarted,
   pendingLoad,
   practiceMode,
   route,
@@ -786,6 +797,7 @@ export function GameScreen({
     } else {
       setPractice(null);
     }
+    onRunStarted();
     const {
       dataLayer
     } = window;
@@ -1525,6 +1537,7 @@ export function App({
   const enemies = useEnemySettings(api);
   const ghost = useGhostRace(api, route, autopilot.autopilot);
   const stats = useStatsLog(api, route, autopilot.mode, runId);
+  const replay = useReplayLog(api, route, autopilot.mode, runId);
   const [recordingAdditions, setRecordingAdditionsState] = useState(readRecordingAdditions);
   const [minimapEnemies, setMinimapEnemiesState] = useState(readMinimapEnemies);
   const newerCommit = useUpdateCheck(route);
@@ -1693,6 +1706,7 @@ export function App({
             provider,
             recordingAdditions,
             removeSave,
+            replay,
             route: setRoute,
             saves,
             setLanguage,
@@ -1711,6 +1725,7 @@ export function App({
             api,
             bestScore,
             nickName,
+            onRunStarted: replay.start,
             pendingLoad,
             practiceMode,
             route: setRoute,

@@ -9,6 +9,10 @@ import type { EnemySettings } from './entities/enemy-modes.ts';
 import type { NamePool } from './entities/units.ts';
 import type { Language } from './i18n.ts';
 import type {
+  PlayReplayOptions,
+  ReplayOutcome
+} from './replay/player.ts';
+import type {
   RolloutRequest,
   RolloutResult
 } from './rollout/protocol.ts';
@@ -36,10 +40,19 @@ import {
   DEFAULT_ENEMY_SETTINGS
 } from './entities/enemy-modes.ts';
 import { renderGame } from './game-render.ts';
-import { Border } from './geometry/border.ts';
+import {
+  Border,
+  BORDER_RADIUS_FACTOR
+} from './geometry/border.ts';
 import { SpatialGrid } from './geometry/spatial-grid.ts';
 import { Vector } from './geometry/vector.ts';
 import { russianLanguage } from './i18n.ts';
+import {
+  assertSameBuild,
+  parseReplay
+} from './replay/format.ts';
+import { playReplay } from './replay/player.ts';
+import { ReplayRecorder } from './replay/recorder.ts';
 import { rollout } from './rollout/client.ts';
 import {
   decodeSave,
@@ -70,6 +83,13 @@ export interface GameApi {
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   create: (view: HTMLCanvasElement) => void;
   /**
+   * Starts a replay log of the run that just started (see `replay/recorder.ts`), before its first frame.
+   *
+   * @param pilot - Who starts the game: `human`, or the demo pilot's mode.
+   */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
+  createReplayRecorder: (pilot: string) => ReplayRecorder;
+  /**
    * Starts a stats log of the live game (see `stats/log.ts`), attached until its `finish`.
    *
    * @param pilot - Who starts the game: `human`, or the demo pilot's mode.
@@ -88,6 +108,12 @@ export interface GameApi {
   prepare: (onPrepared?: () => void) => void;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi), game-api.ts (finishPreparation), game-api.ts (gameApi.start).
   preparing: boolean;
+  /** Plays a replay log back frame for frame, in a game of its own (see `replay/player.ts`); the live game waits. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
+  replay: (text: string, options?: PlayReplayOptions) => Promise<ReplayOutcome>;
+  /** The replay log {@link GameApi.createReplayRecorder} last started, else `null`. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (gameApi.createReplayRecorder).
+  replayRecorder: null | ReplayRecorder;
   /** Puts the live game back to a snapshot of it, between frames. */
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   restoreSnapshot: (snapshot: GameSnapshot) => void;
@@ -106,7 +132,6 @@ export interface GameApi {
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by ui.ts (App).
   startGame?: () => void;
 }
-export const BORDER_RADIUS_FACTOR = 0.95;
 export const EXTRA_LIFE_LABEL_DURATION_MS = 5000;
 export interface SpeedrunSeed {
   readonly random: SeededRandom;
@@ -180,6 +205,17 @@ export function createGameApi(config: Config, language: Language, createSkinMana
         ...localTimeZone(startedAt),
         viewport: { devicePixelRatio: window.devicePixelRatio, height: window.innerHeight, width: window.innerWidth }
       }, () => game.autopilot instanceof Autopilot && game.autopilot.engaged ? 'pilot' : 'human');
+    };
+    gameApi.replayRecorder = null;
+    gameApi.createReplayRecorder = (pilot: string): ReplayRecorder => {
+      const recorder = ReplayRecorder.start(gameApi.game, { commit: typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null, enemies: enemySettings, pilot });
+      gameApi.replayRecorder = recorder;
+      return recorder;
+    };
+    gameApi.replay = async (text: string, options?: PlayReplayOptions): Promise<ReplayOutcome> => {
+      const replay = parseReplay(text);
+      assertSameBuild(replay.header, typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null);
+      return playReplay(replay, gameApi.game, options);
     };
     gameApi.captureSnapshot = (): GameSnapshot => captureSnapshot(gameApi.game);
     gameApi.restoreSnapshot = (snapshot: GameSnapshot): void => {

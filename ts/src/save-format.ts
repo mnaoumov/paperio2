@@ -5,7 +5,8 @@
  *
  * A save is a versioned JSON document. The snapshot's object graph goes through the graph codec, with the objects
  * that live outside it named by a tag: the game, its config and language, the bot state table, and each skin by its
- * name, so a save loads into any game that has the same skins. A `Path2D` is rebuilt from its owner's points. The
+ * name, so a save loads into any game that has the same skins. A `Path2D` is rebuilt from its owner's points, except a
+ * polygon path drawn from points the polygon has since moved on from, which is saved with the points it was built from. The
  * document is gzipped and base64-encoded, which takes a mid-game save from megabytes of JSON to a few hundred
  * kilobytes, and a save that would still not fit is refused rather than half written.
  *
@@ -46,13 +47,19 @@ import {
 import { Border } from './geometry/border.ts';
 import { ContourPoints } from './geometry/contour-points.ts';
 import {
+  buildPolygonPath,
   Polygon,
+  polygonPathPointsOf,
+  polygonPoints,
   Polyline,
   Segment
 } from './geometry/shapes.ts';
 import { SpatialGrid } from './geometry/spatial-grid.ts';
 import { Vector } from './geometry/vector.ts';
-import { TextParticle } from './particles.ts';
+import {
+  Particle,
+  TextParticle
+} from './particles.ts';
 import {
   Achievement,
   AchievementStore,
@@ -66,10 +73,11 @@ import {
   decodeGraph,
   encodeGraph
 } from './shared/graph-codec.ts';
+import { noop } from './shared/noop.ts';
 import { Skin } from './skins/skin.ts';
 
 export const SAVE_FORMAT = 'paperio2-save';
-export const SAVE_FORMAT_VERSION = 2;
+export const SAVE_FORMAT_VERSION = 3;
 /** The longest save payload written, in characters: `localStorage` holds about five million per origin. */
 export const MAX_SAVE_CHARACTERS = 4_000_000;
 export const SAVE_INDEX_KEY = 'paperio2.saves';
@@ -78,8 +86,7 @@ const PAYLOAD_PREFIX = 'gz:';
 const BASE64_CHUNK = 0x8000;
 // A save's id is its time plus six random base-36 digits, so two saves in one millisecond do not collide.
 const ID_RADIX = 36;
-const ID_SUFFIX_START = 2;
-const ID_SUFFIX_END = 8;
+const ID_SUFFIX_LENGTH = 6;
 
 /** What the menu lists for a save, but its size. */
 export interface SaveDetails {
@@ -123,9 +130,24 @@ interface EncodedUsedSkins {
   readonly skins: readonly number[];
 }
 
-type ExternalTag = 'achievements' | 'botStates' | 'config' | 'game' | 'language' | 'path' | 'schemes' | `${typeof ENEMY_STATES_TAG_PREFIX}${string}` | AchievementTag | SkinTag;
+type ExternalTag = 'achievements' | 'botStates' | 'config' | 'game' | 'language' | 'particleCallback' | 'path' | 'schemes' | `${typeof ENEMY_STATES_TAG_PREFIX}${string}` | AchievementTag | SkinTag | StalePathTag;
+
+/** A polygon path the game has not rebuilt since its polygon changed, with the points it was built from. */
+interface StalePathTag {
+  readonly stalePath: readonly number[];
+}
 /** An enemy mode's state table is saved by its id; the original's keeps its `botStates` tag, so older saves load. */
 const ENEMY_STATES_TAG_PREFIX = 'enemyStates:';
+
+/** How {@link encodeSave} encodes. */
+export interface EncodeSaveOptions {
+  /**
+   * Keeps the particles, which a save drops. Their callbacks do nothing (every score particle the engine spawns has no
+   * collector), so each is saved as a tag and loaded as a no-op. A replay log's start needs them, since the frames
+   * after it draw them and their updates are part of the game.
+   */
+  readonly keepParticles?: boolean;
+}
 
 interface SaveDocument {
   readonly build: number;
@@ -146,6 +168,7 @@ const CLASSES: readonly (readonly [string, object])[] = [
   ['BotScoreLabel', BotScoreLabel.prototype],
   ['City', City.prototype],
   ['ContourPoints', ContourPoints.prototype],
+  ['Particle', Particle.prototype],
   ['Player', Player.prototype],
   ['Polygon', Polygon.prototype],
   ['Polyline', Polyline.prototype],
@@ -190,6 +213,9 @@ export async function decodeSave(game: Game, payload: string): Promise<GameSnaps
       if (tag === 'path') {
         pathOwners.push(owner);
         return null;
+      }
+      if (isStalePathTag(tag)) {
+        return buildPolygonPath(tag.stalePath);
       }
       if (isSkinTag(tag)) {
         return ensureNonNullable(skins[tag.skin]);
@@ -239,9 +265,10 @@ export function deleteSave(id: string, storage: Storage = localStorage): void {
  * @param game - The game the snapshot was taken of.
  * @param snapshot - The snapshot.
  * @param summary - What the menu will list for it.
+ * @param options - What to keep beyond a save's usual contents.
  * @returns The payload.
  */
-export async function encodeSave(game: Game, snapshot: GameSnapshot, summary: SaveDetails): Promise<string> {
+export async function encodeSave(game: Game, snapshot: GameSnapshot, summary: SaveDetails, options: EncodeSaveOptions = {}): Promise<string> {
   if (snapshot.timers.length > 0) {
     // A timer's callback is code, which a save cannot hold.
     throw new Error('A game cannot be saved while a death delay runs');
@@ -255,9 +282,10 @@ export async function encodeSave(game: Game, snapshot: GameSnapshot, summary: Sa
     return index;
   }
   const root = {
-    fields: { ...snapshot.graph.fields, notifications: [], particles: [] },
+    fields: { ...snapshot.graph.fields, notifications: [], particles: options.keepParticles === true ? snapshot.graph.fields.particles : [] },
     skinUsers: snapshot.graph.skinUsers
   };
+  const stalePaths = findStalePaths(snapshot.graph.fields);
   const graph = encodeGraph(root, {
     classNames: CLASS_NAMES,
     encodeExternal: (value: object): ExternalTag | undefined => {
@@ -265,10 +293,15 @@ export async function encodeSave(game: Game, snapshot: GameSnapshot, summary: Sa
         return { skin: skinIndex(value) };
       }
       if (value instanceof Path2D) {
-        return 'path';
+        const stalePath = stalePaths.get(value);
+        return stalePath ? { stalePath } : 'path';
       }
       if (value instanceof Achievement) {
         return { achievement: value.name };
+      }
+      if (typeof value === 'function') {
+        // Only a particle's callback reaches here, and every one the engine makes does nothing.
+        return 'particleCallback';
       }
       return externalTagOf(game, value);
     }
@@ -340,7 +373,7 @@ export function readSave(id: string, storage: Storage = localStorage): string {
 export async function writeSave(game: Game, snapshot: GameSnapshot, name: string, storage: Storage = localStorage): Promise<SaveSummary> {
   const player = game.player;
   const summary = {
-    id: `${String(Date.now())}-${Math.random().toString(ID_RADIX).slice(ID_SUFFIX_START, ID_SUFFIX_END)}`,
+    id: `${String(Date.now())}-${randomIdSuffix()}`,
     name,
     percent: player?.percent ?? 0,
     playtime: snapshot.clockTime - game.startTime,
@@ -395,6 +428,8 @@ function externalObjectOf(game: Game, tag: unknown): unknown {
       return game;
     case 'language':
       return game.language;
+    case 'particleCallback':
+      return noop;
     case 'schemes':
       return game.schemesManager;
     default: {
@@ -433,6 +468,24 @@ function externalTagOf(game: Game, value: object): ExternalTag | undefined {
   return undefined;
 }
 
+/**
+ * Finds the polygon paths that lag behind their polygons: each unit's base and the wall.
+ *
+ * @param fields - The snapshot's game fields.
+ * @returns Each stale path with the points it was built from.
+ */
+function findStalePaths(fields: SnapshotGraph['fields']): Map<Path2D, readonly number[]> {
+  const stale = new Map<Path2D, readonly number[]>();
+  const polygons = [fields.border.polygon, ...fields.units.map((unit) => unit.base.polygon)];
+  for (const polygon of polygons) {
+    const built = polygon.path && polygonPathPointsOf(polygon.path);
+    if (polygon.path && built && !samePoints(built, polygonPoints(polygon))) {
+      stale.set(polygon.path, built);
+    }
+  }
+  return stale;
+}
+
 async function gzipToBase64(text: string): Promise<string> {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
   const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -463,6 +516,20 @@ function isSnapshotRoot(value: unknown): value is Pick<SnapshotGraph, 'fields' |
   return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'fields') === 'object' && Array.isArray(Reflect.get(value, 'skinUsers'));
 }
 
+function isStalePathTag(tag: unknown): tag is StalePathTag {
+  return typeof tag === 'object' && tag !== null && Array.isArray(Reflect.get(tag, 'stalePath'));
+}
+
+/**
+ * Six base-36 characters for a save's id. They come from `crypto`, never `Math.random`: the game owns that, and a
+ * replay log records every draw the game makes.
+ *
+ * @returns The suffix.
+ */
+function randomIdSuffix(): string {
+  return ensureNonNullable(crypto.getRandomValues(new Uint32Array(1))[0]).toString(ID_RADIX).padStart(ID_SUFFIX_LENGTH, '0').slice(-ID_SUFFIX_LENGTH);
+}
+
 function rebuildPath(owner: object): void {
   if (owner instanceof Polyline) {
     const path = new Path2D();
@@ -483,4 +550,8 @@ function rebuildPath(owner: object): void {
   } else if (owner instanceof Territory) {
     owner.calcPath();
   }
+}
+
+function samePoints(left: readonly number[], right: readonly number[]): boolean {
+  return left.length === right.length && left.every((value: number, index: number) => value === right[index]);
 }

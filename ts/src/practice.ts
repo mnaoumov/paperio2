@@ -34,8 +34,23 @@ export interface Checkpoint {
   readonly snapshot: GameSnapshot;
 }
 
+/** A player's action on a practice run, as a replay log (`replay/recorder.ts`) records it. */
+export type PracticeAction = 'add' | 'end' | 'remove';
+
 export interface PracticeConstructorOptions {
   readonly autoIntervalMilliseconds: number;
+}
+
+/** Told around each player action, so a replay log can place it between two frames. */
+export interface PracticeTap {
+  /** The action is done. */
+  after(): void;
+  /**
+   * The player is about to act.
+   *
+   * @param action - What they do.
+   */
+  before(action: PracticeAction): void;
 }
 
 const DEFAULT_AUTO_INTERVAL_MILLISECONDS = 10_000;
@@ -65,6 +80,8 @@ export class Practice {
   public onMessage: ((text: string) => void) | null = null;
   public readonly options: PracticeConstructorOptions;
   public respawnPending = false;
+  /** Told around each player action while a replay log records, else `null`. */
+  public tap: null | PracticeTap = null;
 
   /** The game time of the run's first automatic checkpoint, where the grid of automatic ones starts. */
   private autoGridStart: null | number = null;
@@ -84,33 +101,7 @@ export class Practice {
    * game still preparing.
    */
   public add(isAuto = false): Checkpoint | null {
-    const { player } = this.game;
-    // Play pressed before the menu's prepare phase is through leaves the game fast-forwarding, at up to
-    // `prepareAcceleration` updates a frame, until it reaches `prepareCounter`. A checkpoint from then would replay that
-    // Fast-forward on every respawn and throw the player off its base.
-    if (this.ended || !player || !this.game.units.includes(player) || this.game.preparing() || !canCaptureSnapshot(this.game)) {
-      return null;
-    }
-    const snapshot = captureSnapshot(this.game);
-    if (isAuto) {
-      this.autoGridStart ??= snapshot.clockTime;
-    }
-    const autoIndex = isAuto && this.autoGridStart !== null ? Math.floor((snapshot.clockTime - this.autoGridStart) / this.options.autoIntervalMilliseconds) : null;
-    const checkpoint: Checkpoint = {
-      autoIndex,
-      id: this.nextId++,
-      isAuto,
-      playtime: snapshot.clockTime - this.game.startTime,
-      snapshot
-    };
-    this.checkpoints.push(checkpoint);
-    if (autoIndex !== null) {
-      this.scheduleNextAuto(snapshot.clockTime);
-      this.thin(autoIndex);
-    }
-    this.game.videoRecorder?.onCheckpoint(checkpoint);
-    this.changed();
-    return checkpoint;
+    return isAuto ? this.addCheckpoint(true) : this.act('add', () => this.addCheckpoint(false));
   }
 
   /**
@@ -143,18 +134,9 @@ export class Practice {
 
   /** Ends the run: the player is removed, and the results come up as after any death, marked as practice. */
   public end(): void {
-    if (this.ended) {
-      return;
-    }
-    this.ended = true;
-    this.respawnPending = false;
-    this.changed();
-    const { player } = this.game;
-    if (player && this.game.units.includes(player)) {
-      this.game.kill(player, undefined, KILL_REASON_SYSTEM);
-    } else if (player) {
-      this.game.gameOver(KILL_REASON_SYSTEM);
-    }
+    this.act('end', () => {
+      this.endRun();
+    });
   }
 
   /**
@@ -193,11 +175,7 @@ export class Practice {
    * @returns `false` when there was none.
    */
   public removeLatest(): boolean {
-    if (this.checkpoints.pop() === undefined) {
-      return false;
-    }
-    this.changed();
-    return true;
+    return this.act('remove', () => this.removeLatestCheckpoint());
   }
 
   /**
@@ -219,8 +197,88 @@ export class Practice {
     return true;
   }
 
+  /**
+   * Runs a player action, told to {@link tap}.
+   *
+   * @typeParam T - What `run` returns.
+   * @param action - The action.
+   * @param run - Does it.
+   * @returns What `run` returns.
+   */
+  private act<T>(action: PracticeAction, run: () => T): T {
+    const { tap } = this;
+    if (!tap) {
+      return run();
+    }
+    tap.before(action);
+    try {
+      return run();
+    } finally {
+      tap.after();
+    }
+  }
+
+  /**
+   * Takes a checkpoint for {@link add}.
+   *
+   * @param isAuto - Whether the timer took it rather than the player.
+   * @returns The checkpoint, or `null` while one cannot be taken.
+   */
+  private addCheckpoint(isAuto: boolean): Checkpoint | null {
+    const { player } = this.game;
+    // Play pressed before the menu's prepare phase is through leaves the game fast-forwarding, at up to
+    // `prepareAcceleration` updates a frame, until it reaches `prepareCounter`. A checkpoint from then would replay that
+    // Fast-forward on every respawn and throw the player off its base.
+    if (this.ended || !player || !this.game.units.includes(player) || this.game.preparing() || !canCaptureSnapshot(this.game)) {
+      return null;
+    }
+    const snapshot = captureSnapshot(this.game);
+    if (isAuto) {
+      this.autoGridStart ??= snapshot.clockTime;
+    }
+    const autoIndex = isAuto && this.autoGridStart !== null ? Math.floor((snapshot.clockTime - this.autoGridStart) / this.options.autoIntervalMilliseconds) : null;
+    const checkpoint: Checkpoint = {
+      autoIndex,
+      id: this.nextId++,
+      isAuto,
+      playtime: snapshot.clockTime - this.game.startTime,
+      snapshot
+    };
+    this.checkpoints.push(checkpoint);
+    if (autoIndex !== null) {
+      this.scheduleNextAuto(snapshot.clockTime);
+      this.thin(autoIndex);
+    }
+    this.game.videoRecorder?.onCheckpoint(checkpoint);
+    this.changed();
+    return checkpoint;
+  }
+
   private changed(): void {
     this.onChange?.();
+  }
+
+  private endRun(): void {
+    if (this.ended) {
+      return;
+    }
+    this.ended = true;
+    this.respawnPending = false;
+    this.changed();
+    const { player } = this.game;
+    if (player && this.game.units.includes(player)) {
+      this.game.kill(player, undefined, KILL_REASON_SYSTEM);
+    } else if (player) {
+      this.game.gameOver(KILL_REASON_SYSTEM);
+    }
+  }
+
+  private removeLatestCheckpoint(): boolean {
+    if (this.checkpoints.pop() === undefined) {
+      return false;
+    }
+    this.changed();
+    return true;
   }
 
   /**
