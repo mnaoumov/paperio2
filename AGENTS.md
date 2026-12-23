@@ -632,7 +632,7 @@ from it on demand** (`ts/src/replay/`, owner decision 2026-12: keep the log, mak
     the player swaps caches per frame, and a window resize, which drops the cache, is logged as a `resize` event.
   - The game reshapes polygons in place and rebuilds a `Path2D` only at captures, so a drawn path can be STALE. The
     points behind each path are kept in a `WeakMap` (`geometry/shapes.ts`, `polygonPathPointsOf`), the snapshot copies
-    them (`copyPath`) and the save codec writes a stale path as its own points (`SAVE_FORMAT_VERSION` 3).
+    them (`copyPath`) and the save codec writes a stale path as its own points (since `SAVE_FORMAT_VERSION` 3).
   - Every skin is loaded before a replay (and before the tests' live runs): a frame drawn while a skin loads draws
     differently, and the log flags such frames (`l`).
   - **Game work outside a frame breaks a replay.** Anything that changes game state or draws `Math.random` from a
@@ -769,11 +769,15 @@ for the original's) sets `Game.killersTakeLand`, beside the enemy modes rather t
 - **A changed outline needs every trail over it traced again** (`retraceTrails`, `geometry/crossings.ts`), since the engine
   records a crossing only while a unit makes it. The owner's own trail goes through `settleOwnTrail`: it closes if it has
   come onto the new land, and otherwise starts where it last leaves the land.
+  **A touch is recorded too**, as an enter and a leave at one point, the way the engine does it: `handleReturn` looks up a
+  record at every trail point that is on an outline, and threw `Value is undefined` where the retrace had dropped one.
 - **Off is the original**: nothing is queued, `lands` is always empty, and no draw call, vector or random draw is added, which
   the differential suite checks. `rollout` refuses a game with the setting on.
 - **Proven by** `src/land.test.ts` (each case, with the outlines' invariants checked after every step) and
   `test/differential/killed-land.integration.test.ts` (30 bots in a free-for-all for 80 s: every killer gains its victim's
   land, a save with pieces round-trips, no frame throws). The benchmark's `--enemies <mode>+land` plays it.
+  Its area check allows 2%, because a victim killed by a capture still counts the ground that capture has just taken: over
+  longer games that overlap reached 7% and is no loss of land.
 - **The engine's `Бывает ли такое?` throw in `moveUnit` is the original's own guard**, not this feature's: units steered at
   random in a tight crowd reach it about as often with the setting off (14 of 40 fuzz seeds) as on (12 of 40).
 

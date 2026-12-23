@@ -247,6 +247,12 @@ function outlineOf(territory: Territory): Outline {
   return territory.polygon.points();
 }
 
+// Puts a crossing of a territory's outline, at one of its vertices, on a trail's record.
+function recordCrossing(track: Trail, territory: Territory, point: Vector, enter: boolean): void {
+  const segment = ensureNonNullable(territory.polygon.segments.find((candidate) => candidate.start === point));
+  track.intersect({ distance: 0, overlay: false, point, segment, zn: enter ? -1 : 1 }, territory, enter);
+}
+
 // Draws a trail anew through other points, keeping the crossings on record that are still on it.
 function redrawTrail(track: Trail, points: Outline): void {
   const { intersections } = track;
@@ -288,14 +294,11 @@ function retraceTrail(unit: Unit, territory: Territory): void {
     return;
   }
   const isNear = mayOverlap(points, outlineOf(territory));
-  const { crossings, endsInside } = isNear ? traceCrossings(points, territory.polygon, false) : { crossings: [], endsInside: false };
+  const { crossings, endsInside, touches } = isNear ? traceCrossings(points, territory.polygon, false) : { crossings: [], endsInside: false, touches: [] };
   if (endsInside) {
     unit.in = territory;
   } else if (unit.in === territory) {
     unit.in = null;
-  }
-  if (crossings.length === 0) {
-    return;
   }
   const placed = crossings.map((crossing) => ({ ...crossing, point: insertIntoOutline(territory.polygon, crossing.point) }));
   // A crossing on the outline's vertex must be on the trail as that same vertex, so the trail is drawn again unless it is.
@@ -303,8 +306,16 @@ function retraceTrail(unit: Unit, territory: Territory): void {
     redrawTrail(track, points.flatMap((point, index) => [point, ...placed.filter((crossing) => crossing.index === index).map((crossing) => crossing.point)]));
   }
   for (const { enter, point } of placed) {
-    const segment = ensureNonNullable(territory.polygon.segments.find((candidate) => candidate.start === point));
-    track.intersect({ distance: 0, overlay: false, point, segment, zn: enter ? -1 : 1 }, territory, enter);
+    recordCrossing(track, territory, point, enter);
+  }
+  // A capture looks up the record of every trail point that is on an outline, so a touch needs one too: both ways, as the engine makes it.
+  const trailPoints = new Set(track.polyline.points());
+  for (const touch of touches) {
+    const vertex = territory.polygon.segments.find(({ start }) => start.equal(touch.point))?.start;
+    if (vertex && trailPoints.has(vertex)) {
+      recordCrossing(track, territory, vertex, !touch.enter);
+      recordCrossing(track, territory, vertex, touch.enter);
+    }
   }
 }
 

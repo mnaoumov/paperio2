@@ -1,3 +1,4 @@
+import { ensureNonNullable } from '@mnaoumov/typescript-lib/type-guards';
 import {
   beforeEach,
   describe,
@@ -326,6 +327,25 @@ describe('land in several pieces', () => {
     game.kill(victim, killer, KILL_REASON_TRAIL);
     settle();
     expect(killer.square).toBeCloseTo(2 * SQUARE);
+    walk(third, [980, 950], [980, 1250], [1050, 1250]);
+    expect(third.square).toBeGreaterThan(SQUARE + 3000);
+    expect(killer.square).toBeGreaterThan(SQUARE + 65 * SIDE);
+    expect(killer.square).toBeLessThan(SQUARE + 75 * SIDE);
+  });
+
+  it('is cut by a third unit\'s trail that touches its new outline from inside', () => {
+    const killer = addUnit('killer', 1100, 1000);
+    const victim = addUnit('victim', 1000, 1000);
+    const third = addUnit('third', 1000, 1200);
+    victim.position = new Vector(1090, 1090);
+    walk(third, [1030, 1250], [1030, 950]);
+    game.kill(victim, killer, KILL_REASON_TRAIL);
+    // A notch in the left edge, whose tip is a point of the trail.
+    const tip = ensureNonNullable(third.track.polyline.points().find(({ x, y }) => x > 1020 && x < 1040 && y > 1040 && y < 1060));
+    const outline = squarePoints(1000, 1000, SIDE).flatMap((point) => point.x === 1000 && point.y === 1050 ? [point, tip] : [point]);
+    game.landChanges.splice(0, 1, { killer, kind: 'inheritance', outlines: [outline] });
+    settle();
+    expect(killer.base.polygon.points()).toContain(tip);
     walk(third, [980, 950], [980, 1250], [1050, 1250]);
     expect(third.square).toBeGreaterThan(SQUARE + 3000);
     expect(killer.square).toBeGreaterThan(SQUARE + 65 * SIDE);

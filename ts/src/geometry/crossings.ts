@@ -13,8 +13,9 @@ import type { Polygon } from './shapes.ts';
 import { Segment } from './shapes.ts';
 import { Vector } from './vector.ts';
 
-/** A trail going into an outline or out of it. */
+/** A trail going into an outline or out of it, or touching it. */
 export interface Crossing {
+  /** Whether the trail is inside after it. */
   readonly enter: boolean;
   /** The index of the trail point the crossing follows. */
   readonly index: number;
@@ -25,6 +26,8 @@ export interface Trace {
   readonly crossings: readonly Crossing[];
   /** Whether the trail's last point is inside. */
   readonly endsInside: boolean;
+  /** Where the trail meets the outline and stays on the side it was on. */
+  readonly touches: readonly Crossing[];
 }
 
 interface Box {
@@ -80,27 +83,30 @@ export function mayOverlap(left: readonly Vector[], right: readonly Vector[]): b
 }
 
 /**
- * Follows a trail and finds every place it goes into the polygon or out of it. A place where it only touches the
- * outline is no crossing.
+ * Follows a trail and finds every place it goes into the polygon or out of it, and apart from those every place where it
+ * only touches the outline.
  *
  * @param points - The trail's points.
  * @param polygon - The polygon.
  * @param startsInside - Whether the trail counts as inside before its first point: a trail that starts on its owner's
  *   own outline then leaves it there.
- * @returns The crossings in the trail's order.
+ * @returns The crossings and the touches, each in the trail's order.
  */
 export function traceCrossings(points: readonly Vector[], polygon: Polygon, startsInside: boolean): Trace {
   const cuts = findCuts(points, polygon);
   const crossings: Crossing[] = [];
+  const touches: Crossing[] = [];
   let isInside = startsInside;
   cuts.forEach((cut, position) => {
     const sample = sampleAfter(points, cut, cuts[position + 1]);
     if (sample && polygon.inside(sample) !== isInside) {
       isInside = !isInside;
       crossings.push({ enter: isInside, index: cut.index, point: cut.point });
+    } else {
+      touches.push({ enter: isInside, index: cut.index, point: cut.point });
     }
   });
-  return { crossings, endsInside: isInside };
+  return { crossings, endsInside: isInside, touches };
 }
 
 function boxOf(points: readonly Vector[]): Box {

@@ -127,7 +127,7 @@ async function play(browser: Browser, land: boolean): Promise<LandStats> {
               continue;
             }
             kills++;
-            // Another unit's capture in the same frame may take a sliver of the killer's land.
+            // A victim killed by a capture still counts the ground that capture has just taken, so the sum is a little high.
             if (areaOf(killer) < expected * 0.98) {
               shortfalls.push(`frame ${String(frame)}: ${name}, ${String(killer.square)} of ${String(expected)}`);
             }
