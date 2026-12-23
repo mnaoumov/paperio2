@@ -25,6 +25,7 @@ import type { Point } from './plane.ts';
 
 import { worldToScreen } from '../camera-map.ts';
 import { formatDuration } from '../shared/duration.ts';
+import { nextOf } from '../shared/next-of.ts';
 import { AUTOPILOT_MODES } from './driver.ts';
 import { FULL_TURN } from './plane.ts';
 import { ShowcaseCamera } from './showcase.ts';
@@ -266,7 +267,7 @@ export function useAutopilot(api: GameApi | null, route: string, restart: () => 
   restartRef.current = restart;
 
   function cycleMode(): void {
-    const next = AUTOPILOT_MODES[(AUTOPILOT_MODES.indexOf(mode) + 1) % AUTOPILOT_MODES.length] ?? 'off';
+    const next = nextOf(AUTOPILOT_MODES, mode);
     writeStored(AUTOPILOT_STORAGE_KEY, next);
     setMode(next);
   }

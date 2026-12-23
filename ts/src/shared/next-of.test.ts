@@ -4,13 +4,15 @@ import {
   it
 } from 'vitest';
 
-import { nextOf } from './enemy-menu.ts';
+import { AUTOPILOT_MODES } from '../autopilot/driver.ts';
 import {
   ENEMY_COUNTS,
   ENEMY_LEVELS,
   ENEMY_MODES,
-  ENEMY_VISIONS
-} from './entities/enemy-modes.ts';
+  ENEMY_VISIONS,
+  KILLED_LANDS
+} from '../entities/enemy-modes.ts';
+import { nextOf } from './next-of.ts';
 
 describe('nextOf', () => {
   it('wraps from 100% back to Ramp (original)', () => {
@@ -22,8 +24,13 @@ describe('nextOf', () => {
     expect(nextOf(ENEMY_COUNTS, ENEMY_COUNTS.at(-1) ?? null)).toBeNull();
   });
 
+  it('wraps from To the killer back to Empty (original)', () => {
+    expect(nextOf(KILLED_LANDS, 'killer')).toBeUndefined();
+    expect(nextOf(KILLED_LANDS, undefined)).toBe('killer');
+  });
+
   it('visits every value once and returns to the start, for every cycling setting', () => {
-    for (const values of [ENEMY_COUNTS, ENEMY_LEVELS, ENEMY_MODES, ENEMY_VISIONS] as const) {
+    for (const values of [AUTOPILOT_MODES, ENEMY_COUNTS, ENEMY_LEVELS, ENEMY_MODES, ENEMY_VISIONS, KILLED_LANDS] as const) {
       const [first] = values;
       const seen: unknown[] = [];
       let current: unknown = first;

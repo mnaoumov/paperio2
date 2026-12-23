@@ -207,6 +207,10 @@ neither.
   or results screen taller than the window scrolls and `body` never does. A test that clicks a menu control opens Extras
   first (`openExtras` in `checkpoint.integration.test.ts`). `menu-extras.integration.test.ts` proves the closed menu fits
   1280x720 and the wheel reaches `#recordings` at 1280x600.
+- **A menu switch that steps through values uses `nextOf` (`shared/next-of.ts`) and nothing else.** `null` and `undefined`
+  are real values in those lists (the original's own setting), and a fallback that read one as "missing" twice stuck a
+  switch on its last value (Difficulty and Bots, then Killed land). A new list goes into `next-of.test.ts`, and its button
+  into `CYCLING_BUTTONS` in `menu-extras.integration.test.ts`, which clicks each one round and checks the stored settings.
 - **Recording mode (the `R` key) is retired** (owner, 2026-10-22: "redundant since you implemented own recording"). It
   hid every page addition and painted red/green cut markers for an EXTERNAL screen recorder; the in-game recorder
   covers that, since the page is never in its canvas and a take has no pauses to cut. On load the App removes its old
