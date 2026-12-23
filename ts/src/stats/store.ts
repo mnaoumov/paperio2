@@ -8,6 +8,7 @@
  * listing the games never reads them; it is deleted and pruned with its game.
  */
 
+import type { RunBranch } from '../runs/branch.ts';
 import type { StatsOutcome } from './format.ts';
 
 import {
@@ -17,6 +18,8 @@ import {
 import { localStamp } from '../shared/local-time.ts';
 
 export interface StatsGameRecord {
+  /** The replay and the moment the run was taken over from, for a run that was. */
+  readonly branch?: RunBranch;
   /** The run's id, which its recordings carry as `runId` (see `runs/run-id.ts`). */
   readonly id: string;
   /** Whether the owner marked the run Keep, which exempts the log from {@link KEPT_STATS_GAMES}. */
@@ -148,8 +151,8 @@ export async function setStatsGameKeep(id: string, keep: boolean): Promise<void>
     if (!stored) {
       return null;
     }
-    const { id: storedId, outcome, percent, pilot, seconds, startedAt, text } = stored;
-    return { id: storedId, outcome, percent, pilot, seconds, startedAt, text, ...keep ? { keep } : {} };
+    const { branch, id: storedId, outcome, percent, pilot, seconds, startedAt, text } = stored;
+    return { id: storedId, outcome, percent, pilot, seconds, startedAt, text, ...branch ? { branch } : {}, ...keep ? { keep } : {} };
   });
 }
 

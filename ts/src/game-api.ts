@@ -8,14 +8,17 @@ import type {
 import type { EnemySettings } from './entities/enemy-modes.ts';
 import type { NamePool } from './entities/units.ts';
 import type { Language } from './i18n.ts';
+import type { ParsedReplay } from './replay/format.ts';
 import type {
   PlayReplayOptions,
   ReplayOutcome
 } from './replay/player.ts';
+import type { ReplaySessionOpenOptions } from './replay/session.ts';
 import type {
   RolloutRequest,
   RolloutResult
 } from './rollout/protocol.ts';
+import type { RunBranch } from './runs/branch.ts';
 import type {
   AchievementStore,
   SchemeCycler
@@ -53,6 +56,7 @@ import {
 } from './replay/format.ts';
 import { playReplay } from './replay/player.ts';
 import { ReplayRecorder } from './replay/recorder.ts';
+import { ReplaySession } from './replay/session.ts';
 import { rollout } from './rollout/client.ts';
 import {
   decodeSave,
@@ -86,16 +90,18 @@ export interface GameApi {
    * Starts a replay log of the run that just started (see `replay/recorder.ts`), before its first frame.
    *
    * @param pilot - Who starts the game: `human`, or the demo pilot's mode.
+   * @param branch - The replay moment the run was taken over from, if it was.
    */
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
-  createReplayRecorder: (pilot: string) => ReplayRecorder;
+  createReplayRecorder: (pilot: string, branch?: null | RunBranch) => ReplayRecorder;
   /**
    * Starts a stats log of the live game (see `stats/log.ts`), attached until its `finish`.
    *
    * @param pilot - Who starts the game: `human`, or the demo pilot's mode.
+   * @param branch - The replay moment the run was taken over from, if it was.
    */
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
-  createStatsLog: (pilot: string) => StatsLog;
+  createStatsLog: (pilot: string, branch?: null | RunBranch) => StatsLog;
   /** Reads a snapshot back from {@link GameApi.encodeSnapshot}'s text, ready for {@link GameApi.restoreSnapshot}. */
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   decodeSnapshot: (payload: string) => Promise<GameSnapshot>;
@@ -104,6 +110,9 @@ export interface GameApi {
   encodeSnapshot: (snapshot: GameSnapshot, name?: string) => Promise<string>;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (gameApi.create).
   game: Game;
+  /** Opens a replay log to step, seek and take over (see `replay/session.ts`); the live game waits until it is closed. */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
+  openReplay: (text: string, options?: ReplaySessionOpenOptions) => Promise<ReplaySession>;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   prepare: (onPrepared?: () => void) => void;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi), game-api.ts (finishPreparation), game-api.ts (gameApi.start).
@@ -126,6 +135,12 @@ export interface GameApi {
   /** Switches the enemy mode, difficulty and bot count, at once if the game exists, else when it is created. */
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   setEnemySettings: (settings: EnemySettings) => void;
+  /**
+   * Plays the current run against other enemy settings than the menu's, for a run taken over from a replay; `null`
+   * goes back to the menu's.
+   */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
+  setRunEnemySettings: (settings: EnemySettings | null) => void;
   /** `completePreparation` finishes the prepare phase before the player spawns, however long it takes. */
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by game-api.ts (createGameApi).
   start: (playerName?: string, skinName?: string, bestScore?: number, onGameOver?: (results: GameResults) => void, extraLives?: number, completePreparation?: boolean) => void;
@@ -148,6 +163,7 @@ export function createGameApi(config: Config, language: Language, createSkinMana
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Path2D feature-detection for old browsers; lib.dom types it as always-defined but it may be absent at runtime.
   if (Path2D) {
     let enemySettings = DEFAULT_ENEMY_SETTINGS;
+    let runEnemySettings: EnemySettings | null = null;
     // With a seed, the game as preparation left it: the menu's bots then play on real time, so every Play goes back here.
     let seededStart: null | SeededStart = null;
     gameApi.config = config;
@@ -187,18 +203,23 @@ export function createGameApi(config: Config, language: Language, createSkinMana
         applyEnemySettings(gameApi.game, settings);
       }
     };
+    gameApi.setRunEnemySettings = (settings: EnemySettings | null): void => {
+      runEnemySettings = settings;
+      applyEnemySettings(gameApi.game, settings ?? enemySettings);
+    };
     gameApi.attachAutopilot = (mode: Exclude<AutopilotMode, 'off'>, offMainThread = false): Autopilot => {
       const autopilot = new Autopilot(gameApi.game, mode, undefined, offMainThread ? startAutopilotWorker() : null);
       autopilot.attach();
       return autopilot;
     };
-    gameApi.createStatsLog = (pilot: string): StatsLog => {
+    gameApi.createStatsLog = (pilot: string, branch: null | RunBranch = null): StatsLog => {
       const { game } = gameApi;
       const startedAt = Date.now();
       return new StatsLog(game, {
+        branch,
         build: game.build,
         commit: typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null,
-        enemies: enemySettings,
+        enemies: runEnemySettings ?? enemySettings,
         pilot,
         seed: gameApi.seed,
         startedAt: new Date(startedAt).toISOString(),
@@ -207,12 +228,12 @@ export function createGameApi(config: Config, language: Language, createSkinMana
       }, () => game.autopilot instanceof Autopilot && game.autopilot.engaged ? 'pilot' : 'human');
     };
     gameApi.replayRecorder = null;
-    gameApi.createReplayRecorder = (pilot: string): ReplayRecorder => {
-      const recorder = ReplayRecorder.start(gameApi.game, { commit: typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null, enemies: enemySettings, pilot });
+    gameApi.createReplayRecorder = (pilot: string, branch: null | RunBranch = null): ReplayRecorder => {
+      const recorder = ReplayRecorder.start(gameApi.game, { branch, commit: typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null, enemies: runEnemySettings ?? enemySettings, pilot });
       gameApi.replayRecorder = recorder;
       return recorder;
     };
-    gameApi.replay = async (text: string, options?: PlayReplayOptions): Promise<ReplayOutcome> => {
+    function readReplayLog(text: string): ParsedReplay {
       const replay = parseReplay(text);
       assertSameBuild(replay.header, typeof BUILD_COMMIT === 'string' ? BUILD_COMMIT : null);
       // The replay shares the live game's skins, and the live game exists only once the canvas has mounted.
@@ -220,8 +241,10 @@ export function createGameApi(config: Config, language: Language, createSkinMana
       if (live === undefined) {
         throw new Error('The game is still loading; try again in a moment');
       }
-      return playReplay(replay, gameApi.game, options);
-    };
+      return replay;
+    }
+    gameApi.replay = async (text: string, options?: PlayReplayOptions): Promise<ReplayOutcome> => playReplay(readReplayLog(text), gameApi.game, options);
+    gameApi.openReplay = async (text: string, options?: ReplaySessionOpenOptions): Promise<ReplaySession> => ReplaySession.open(readReplayLog(text), gameApi.game, options);
     gameApi.captureSnapshot = (): GameSnapshot => captureSnapshot(gameApi.game);
     gameApi.restoreSnapshot = (snapshot: GameSnapshot): void => {
       restoreSnapshot(gameApi.game, snapshot);

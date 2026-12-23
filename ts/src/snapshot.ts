@@ -241,6 +241,18 @@ export function cloneGraph<T>(value: T, isShared: (object: object) => boolean, i
 }
 
 /**
+ * Leaves a snapshot's spent particles out, for a log or a hand-over: they wait for a real-time sweep and are never
+ * drawn, and a game can hold thousands of them.
+ *
+ * @param snapshot - The snapshot.
+ * @returns The same snapshot with only the particles still alive.
+ */
+export function dropSpentParticles(snapshot: GameSnapshot): GameSnapshot {
+  const { graph } = snapshot;
+  return { ...snapshot, graph: { ...graph, fields: { ...graph.fields, particles: graph.fields.particles.filter((particle) => particle.time > 0) } } };
+}
+
+/**
  * Puts the game back to a snapshot. Call it between frames. The game timers pending now are cancelled, so a death
  * delay that was running is forgotten, and the snapshot's own are set again with the time they had left.
  *

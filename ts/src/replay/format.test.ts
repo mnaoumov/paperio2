@@ -56,6 +56,8 @@ describe('parseReplay', () => {
   it('refuses another format version', () => {
     const header = JSON.stringify({ format: REPLAY_FORMAT, start: 'gz:', version: REPLAY_FORMAT_VERSION + 1 });
     expect(() => parseReplay(header)).toThrow(`this page reads ${String(REPLAY_FORMAT_VERSION)}`);
+    const named = JSON.stringify({ commit: 'abc1234', format: REPLAY_FORMAT, start: 'gz:', version: REPLAY_FORMAT_VERSION + 1 });
+    expect(() => parseReplay(named)).toThrow('recorded by build abc1234');
   });
 
   it('names the line of a frame it cannot read', () => {

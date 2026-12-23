@@ -249,9 +249,10 @@ export function readAutopilotMode(): AutopilotMode {
  * @param api - The game API.
  * @param route - The current route.
  * @param restart - Starts the next round, as the results screen's Play does.
+ * @param isManualRun - Whether the current run is the player's own whatever the mode: one taken over from a replay.
  * @returns The state.
  */
-export function useAutopilot(api: GameApi | null, route: string, restart: () => void): AutopilotState {
+export function useAutopilot(api: GameApi | null, route: string, restart: () => void, isManualRun: boolean): AutopilotState {
   const [mode, setMode] = useState<AutopilotMode>(readAutopilotMode);
   const [overlay, setOverlay] = useState(() => readStoredSwitch(AUTOPILOT_OVERLAY_STORAGE_KEY));
   const [leaderView, setLeaderView] = useState(() => readStoredSwitch(AUTOPILOT_VIEW_STORAGE_KEY));
@@ -304,7 +305,7 @@ export function useAutopilot(api: GameApi | null, route: string, restart: () => 
 
   useEffect(() => {
     // The game is created when the canvas mounts and the run starts on the game route, so the autopilot attaches then.
-    if (route !== 'game' || mode === 'off' || !api) {
+    if (route !== 'game' || mode === 'off' || !api || isManualRun) {
       return;
     }
     const attached = api.attachAutopilot(mode, true);
@@ -320,7 +321,7 @@ export function useAutopilot(api: GameApi | null, route: string, restart: () => 
   useEffect(() => {
     // A demo plays on by itself: after a death or a win the results show for a moment, then the next round starts.
     // Leaving the results screen (Continue) cancels it.
-    if (route !== 'results' || mode === 'off') {
+    if (route !== 'results' || mode === 'off' || isManualRun) {
       return;
     }
     let secondsLeft = DEMO_RESTART_SECONDS;

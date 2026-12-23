@@ -5,7 +5,8 @@
  * downloaded, kept and deleted together, and a **Delete all** that spares the runs marked Keep. The row wraps its buttons
  * onto a line of their own rather than squeezing the run's start, at every width the menu can have. A run that has a replay
  * log can download it, and render its video from it (`replay/render.ts`), which then shows on the row like a take
- * recorded live. **Video from a game log** does the same for a log file from anywhere (a shared one, say): the video is
+ * recorded live. **Watch** opens the log in the replay player (`replay/viewer.ts`), and **Watch a game log** does so for
+ * a log file. **Video from a game log** does the same for a log file from anywhere (a shared one, say): the video is
  * stored as a run of its own and downloaded. A render shows a progress bar with a **Cancel**.
  */
 
@@ -23,6 +24,7 @@ import type { StatsGameRecord } from '../stats/store.ts';
 import type { StatsLogState } from '../stats/ui.ts';
 import type { RecordingRecord } from '../video/store.ts';
 import type { VideoRecordingState } from '../video/ui.ts';
+import type { RunBranch } from './branch.ts';
 import type { RunGroup } from './group.ts';
 
 import { formatDuration } from '../shared/duration.ts';
@@ -138,6 +140,7 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
   const [rendering, setRendering] = useState<null | RenderProgress>(null);
   const renderAbortRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const watchInputRef = useRef<HTMLInputElement | null>(null);
   const [thumbnails, setThumbnails] = useState<ReadonlyMap<string, string>>(new Map());
   useEffect(() => {
     const urls = new Map<string, string>();
@@ -227,11 +230,20 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
       }
     });
   }
+  function watchLog(open: () => Promise<void>): void {
+    setError('');
+    open().catch((openError: unknown) => {
+      setError(`The replay could not be opened: ${openError instanceof Error ? openError.message : String(openError)}`);
+    });
+  }
   function replayButtons(run: RunGroup): VNode<unknown>[] {
     if (!replay.ids.has(run.id)) {
       return [];
     }
     const buttons = [
+      button('yellow run-watch', 'Watch', 'Watch the run in the replay player: seek to any moment, and play on from it yourself', () => {
+        watchLog(async () => replay.watch(run.id));
+      }, rendering !== null || busy !== ''),
       button('green run-replay', 'Replay', 'Download the replay log (JSONL): everything it takes to play the run again, frame for frame', () => {
         replay.download(run.id, run.startedAt).catch((downloadError: unknown) => {
           setError(`The replay log could not be read: ${downloadError instanceof Error ? downloadError.message : String(downloadError)}`);
@@ -307,7 +319,8 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
           'span',
           { class: run.stats ? 'run-stats-details' : 'run-stats-details run-missing', style: DETAIL_STYLE },
           run.stats ? `Stats ${statsText(run.stats)}` : 'No stats log'
-        )
+        ),
+        run.stats?.branch && createElement('span', { class: 'run-branch', style: DETAIL_STYLE }, branchText(run.stats.branch))
       ),
       !recording && createElement(
         'span',
@@ -354,7 +367,7 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
     createElement(
       'p',
       { style: { fontSize: '13px', margin: '0 0 4px', opacity: '0.85' } },
-      'Each run with its video, when one was recorded or rendered, its stats log (area over time, captures, kills, deaths and frame times, as JSONL) and its replay log, which plays the run again frame for frame and renders its video on demand.'
+      'Each run with its video, when one was recorded or rendered, its stats log (area over time, captures, kills, deaths and frame times, as JSONL) and its replay log, which plays the run again frame for frame: watch it, play on from any moment of it, or render its video.'
     ),
     error && createElement('p', { id: 'runs-error' }, error),
     rendering !== null && createElement(
@@ -405,6 +418,24 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
         title: 'Every stats log in one file, oldest first; each starts with its header line.',
         type: 'button'
       }, 'Download all data'),
+      createElement('button', {
+        class: 'yellow',
+        disabled: rendering !== null || busy !== '',
+        id: 'replay-open',
+        onClick: () => {
+          watchInputRef.current?.click();
+        },
+        style: SMALL_BUTTON_STYLE,
+        title: 'Pick a replay log (.replay.jsonl) from this build and watch it in the replay player: seek to any moment, and play on from it yourself.',
+        type: 'button'
+      }, 'Watch a game log'),
+      logFileInput('replay-open-file', (element: HTMLInputElement | null) => {
+        watchInputRef.current = element;
+      }, (file: File) => {
+        watchLog(async () => {
+          replay.watchFile(await file.text());
+        });
+      }),
       replay.canRender && createElement('button', {
         class: 'yellow',
         disabled: rendering !== null || busy !== '',
@@ -416,25 +447,9 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
         title: 'Pick a replay log (.replay.jsonl) from this build and make its video, with the size, frame rate and sound the Recordings panel sets. It is listed here and downloaded.',
         type: 'button'
       }, 'Video from a game log'),
-      replay.canRender && createElement('input', {
-        accept: '.jsonl,.ndjson,application/x-ndjson,application/json,text/plain',
-        id: 'replay-import-file',
-        onChange: (event: Event) => {
-          const input = event.currentTarget;
-          if (input instanceof HTMLInputElement) {
-            const file = input.files?.[0];
-            input.value = '';
-            if (file) {
-              renderLogFile(file);
-            }
-          }
-        },
-        ref: (element: EventTarget | null) => {
-          fileInputRef.current = element instanceof HTMLInputElement ? element : null;
-        },
-        style: { display: 'none' },
-        type: 'file'
-      })
+      replay.canRender && logFileInput('replay-import-file', (element: HTMLInputElement | null) => {
+        fileInputRef.current = element;
+      }, renderLogFile)
     ),
     preview !== null && createElement(
       'div',
@@ -468,11 +483,45 @@ export function RunsList({ replay, stats, video }: RunsListProps): VNode<unknown
   );
 }
 
+function branchText(branch: RunBranch): string {
+  return `Played on from the replay of ${formatStartLabel(Date.parse(branch.startedAt), Date.now())} at ${formatDuration(branch.seconds * MILLISECONDS_PER_SECOND)}`;
+}
+
 function deleteAllLabel(confirming: boolean, count: number, keptCount: number): string {
   if (confirming) {
     return `Delete ${String(count)} run(s)?`;
   }
   return keptCount > 0 ? 'Delete all except kept' : 'Delete all';
+}
+
+/**
+ * The hidden file input a button opens.
+ *
+ * @param id - The input's id.
+ * @param onElement - Told the input, for the button to click.
+ * @param onFile - Told the picked file.
+ * @returns The input.
+ */
+function logFileInput(id: string, onElement: (element: HTMLInputElement | null) => void, onFile: (file: File) => void): VNode<unknown> {
+  return createElement('input', {
+    accept: '.jsonl,.ndjson,application/x-ndjson,application/json,text/plain',
+    id,
+    onChange: (event: Event) => {
+      const input = event.currentTarget;
+      if (input instanceof HTMLInputElement) {
+        const file = input.files?.[0];
+        input.value = '';
+        if (file) {
+          onFile(file);
+        }
+      }
+    },
+    ref: (element: EventTarget | null) => {
+      onElement(element instanceof HTMLInputElement ? element : null);
+    },
+    style: { display: 'none' },
+    type: 'file'
+  });
 }
 
 function renderLabel(rendering: null | RenderProgress, id: string): string {

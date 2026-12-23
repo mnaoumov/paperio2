@@ -21,6 +21,7 @@ import type {
   PracticeAction,
   PracticeTap
 } from '../practice.ts';
+import type { RunBranch } from '../runs/branch.ts';
 import type { ClockTap } from '../shared/game-clock.ts';
 import type {
   ReplayEvent,
@@ -34,7 +35,10 @@ import type {
 
 import { readLeaderboardCache } from '../game-render.ts';
 import { encodeSave } from '../save-format.ts';
-import { captureSnapshot } from '../snapshot.ts';
+import {
+  captureSnapshot,
+  dropSpentParticles
+} from '../snapshot.ts';
 import {
   encodeReplayNumber,
   gzipToBase64,
@@ -50,6 +54,8 @@ import {
 
 /** What the page knows about the run that the game does not. */
 export interface ReplayRunInfo {
+  /** The replay moment the run was taken over from, or `null`. */
+  readonly branch: null | RunBranch;
   readonly commit: null | string;
   readonly enemies: EnemySettings;
   readonly pilot: string;
@@ -291,9 +297,7 @@ export class ReplayRecorder implements ClockTap, PracticeTap, ReplayTap {
       return;
     }
     // The save below rebuilds every path from points, so the snapshot shares the paths rather than copy them.
-    const captured = captureSnapshot(game, true);
-    // Spent particles wait for a real-time sweep and are never drawn; a run can start with thousands of them.
-    const snapshot = { ...captured, graph: { ...captured.graph, fields: { ...captured.graph.fields, particles: captured.graph.fields.particles.filter((particle) => particle.time > 0) } } };
+    const snapshot = dropSpentParticles(captureSnapshot(game, true));
     const leaderboard = readLeaderboard();
     const startedAt = new Date().toISOString();
     const viewport = readViewport(game);
@@ -306,6 +310,7 @@ export class ReplayRecorder implements ClockTap, PracticeTap, ReplayTap {
     const viewportRecord: ReplayViewport = { devicePixelRatio: viewportRatio, height: viewportHeight, width: viewportWidth };
     this.header = Promise.all([startPayload, leaderboard]).then(([start, leaderboardRecord]: [string, ReplayLeaderboard]): ReplayHeader => ({
       best: game.best,
+      branch: this.info.branch,
       build: game.build,
       commit: this.info.commit,
       config,

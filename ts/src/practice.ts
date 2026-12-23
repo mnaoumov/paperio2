@@ -41,6 +41,17 @@ export interface PracticeConstructorOptions {
   readonly autoIntervalMilliseconds: number;
 }
 
+/** A practice run between two frames, for a replay that goes back to one (`replay/session.ts`). */
+export interface PracticeState {
+  readonly autoGridStart: null | number;
+  readonly checkpoints: readonly Checkpoint[];
+  readonly deaths: number;
+  readonly ended: boolean;
+  readonly nextAutoTime: number;
+  readonly nextId: number;
+  readonly respawnPending: boolean;
+}
+
 /** Told around each player action, so a replay log can place it between two frames. */
 export interface PracticeTap {
   /** The action is done. */
@@ -170,6 +181,16 @@ export class Practice {
   }
 
   /**
+   * Reads the run's state, which the game's snapshot does not hold.
+   *
+   * @returns The state, for {@link restoreState}.
+   */
+  public readState(): PracticeState {
+    const { autoGridStart, checkpoints, deaths, ended, nextAutoTime, nextId, respawnPending } = this;
+    return { autoGridStart, checkpoints: [...checkpoints], deaths, ended, nextAutoTime, nextId, respawnPending };
+  }
+
+  /**
    * Removes the latest checkpoint.
    *
    * @returns `false` when there was none.
@@ -195,6 +216,22 @@ export class Practice {
     this.game.sounds?.onRespawn();
     this.changed();
     return true;
+  }
+
+  /**
+   * Puts the run back to a state. The game itself is restored apart from it.
+   *
+   * @param state - The state, from {@link readState}.
+   */
+  public restoreState(state: PracticeState): void {
+    this.autoGridStart = state.autoGridStart;
+    this.checkpoints = [...state.checkpoints];
+    this.deaths = state.deaths;
+    this.ended = state.ended;
+    this.nextAutoTime = state.nextAutoTime;
+    this.nextId = state.nextId;
+    this.respawnPending = state.respawnPending;
+    this.changed();
   }
 
   /**

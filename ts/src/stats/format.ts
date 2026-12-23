@@ -6,8 +6,10 @@
  * report script can import it without the browser's types.
  */
 
+import type { RunBranch } from '../runs/branch.ts';
+
 /** Bumped whenever a line's shape changes, so a reader can tell old logs apart. */
-export const STATS_FORMAT_VERSION = 4;
+export const STATS_FORMAT_VERSION = 5;
 
 /** Game time between two samples, in milliseconds. */
 export const STATS_SAMPLE_MILLISECONDS = 250;
@@ -114,6 +116,8 @@ export type StatsEventLine = StatsCaptureEvent | StatsDeathEvent | StatsKillEven
 
 /** The first line: what the game was played with. */
 export interface StatsHeaderLine {
+  /** The replay and the moment the run was taken over from, or `null` for a run played from its start. */
+  readonly branch: null | RunBranch;
   /** The engine's build number (`GAME_BUILD`). */
   readonly build: number;
   /** The commit the page was built from, or `null` outside `build.mjs`. */

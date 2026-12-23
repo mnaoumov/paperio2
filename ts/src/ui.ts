@@ -18,6 +18,7 @@ import {
 } from 'preact/hooks';
 
 import type { GameAudioState } from './audio/ui.ts';
+import type { AutopilotMode } from './autopilot/driver.ts';
 import type { AutopilotState } from './autopilot/ui.ts';
 import type { EnemyMenuState } from './enemy-menu.ts';
 import type {
@@ -28,7 +29,9 @@ import type {
 import type { GameApi } from './game-api.ts';
 import type { GhostRaceState } from './ghost/ui.ts';
 import type { Language } from './i18n.ts';
+import type { ReplayTakeover } from './replay/session.ts';
 import type { ReplayLogState } from './replay/ui.ts';
+import type { RunBranch } from './runs/branch.ts';
 import type { SaveSummary } from './save-format.ts';
 import type { SkinSource } from './skins/skin.ts';
 import type { GameSnapshot } from './snapshot.ts';
@@ -69,6 +72,7 @@ import {
   writeRecordingAdditions
 } from './recording.ts';
 import { useReplayLog } from './replay/ui.ts';
+import { ReplayControl } from './replay/viewer.ts';
 import { useRunId } from './runs/run-id.ts';
 import { RunsList } from './runs/ui.ts';
 import {
@@ -746,6 +750,8 @@ export interface GameScreenProps {
   readonly setPreparing: Dispatch<boolean>;
   readonly setResults: Dispatch<GameResults | null>;
   readonly skin: string;
+  /** The replay moment {@link pendingLoad} comes from, or `null` for a saved game. */
+  readonly takeover: null | ReplayTakeover;
 }
 export function GameScreen({
   api,
@@ -761,8 +767,11 @@ export function GameScreen({
   setPractice,
   setPreparing,
   setResults,
-  skin
+  skin,
+  takeover
 }: GameScreenProps): null {
+  // Read while rendering: in an effect it would be looked up on whichever component rendered last.
+  const { lng: gameLanguage } = ensureNonNullable(useContext(LanguageContext));
   useEffect(() => {
     function handleGameOver(results: GameResults): void {
       ensureNonNullable(api).game.practice = null;
@@ -776,7 +785,7 @@ export function GameScreen({
     if (window.ads?.hideAds) {
       window.ads.hideAds();
     }
-    ensureNonNullable(api).game.language = ensureNonNullable(useContext(LanguageContext)).lng;
+    ensureNonNullable(api).game.language = gameLanguage;
     let skin2 = skin;
     if (skin2 === 'default' || skin2 === 'No skin') {
       skin2 = '';
@@ -787,6 +796,10 @@ export function GameScreen({
     game.practice = null;
     if (pendingLoad || practiceMode) {
       if (pendingLoad) {
+        if (takeover) {
+          startedApi.setRunEnemySettings(takeover.enemies);
+          game.schemesManager.current = takeover.schemeIndex;
+        }
         startedApi.restoreSnapshot(pendingLoad);
         setPendingLoad(null);
       }
@@ -796,6 +809,11 @@ export function GameScreen({
       setPractice(practice);
     } else {
       setPractice(null);
+    }
+    if (takeover) {
+      // The player looks at the moment first, and takes the game when ready: it is drawn once and waits.
+      game.pause();
+      game.renderer?.(game);
     }
     onRunStarted();
     const {
@@ -809,6 +827,11 @@ export function GameScreen({
       });
     }
     setPreparing(false);
+    return (): void => {
+      if (takeover) {
+        startedApi.setRunEnemySettings(null);
+      }
+    };
   }, []);
   return null;
 }
@@ -857,6 +880,8 @@ export function PauseControl({
       setPracticeMessage('');
     }
     currentGame.onPauseChange = handlePauseChange;
+    // A run taken over from a replay starts paused, possibly before this listener is there.
+    setPaused(currentGame.paused);
     function handleKeyDown(event: KeyboardEvent): void {
       if (event.repeat || !PAUSE_KEY_CODES.includes(event.code)) {
         return;
@@ -1500,6 +1525,10 @@ export interface StorageApi {
   readonly getJSON: (key: string) => null | StoredGameData;
   readonly set: (key: string, value: StoredGameData, options: StorageSetOptions) => void;
 }
+interface RunStart {
+  readonly branch: null | RunBranch;
+  readonly pilotMode: AutopilotMode;
+}
 export interface AppProps {
   readonly ads?: undefined;
   readonly api: GameApi | null;
@@ -1507,6 +1536,17 @@ export interface AppProps {
   readonly provider?: undefined;
   readonly skins: SkinSource[];
   readonly storage: StorageApi;
+}
+/**
+ * Says who starts a run and what it goes on from, for its logs: a run taken over from a replay is the player's own,
+ * whatever the menu's demo mode.
+ *
+ * @param takeover - The replay moment the run was taken over from, or `null`.
+ * @param mode - The menu's demo mode.
+ * @returns The run's branch and the demo mode that applies to it.
+ */
+function describeRunStart(takeover: null | ReplayTakeover, mode: AutopilotMode): RunStart {
+  return takeover ? { branch: takeover.branch, pilotMode: 'off' } : { branch: null, pilotMode: mode };
 }
 export function App({
   api,
@@ -1530,14 +1570,17 @@ export function App({
   const [pendingLoad, setPendingLoad] = useState<GameSnapshot | null>(null);
   const [saves, setSaves] = useState<readonly SaveSummary[]>(listSaves);
   const [menuMessage, setMenuMessage] = useState('');
+  /** The replay moment the current run was taken over from; it stays until the next run starts. */
+  const [takeover, setTakeover] = useState<null | ReplayTakeover>(null);
   const runId = useRunId(route);
   const video = useVideoRecording(api, route, runId);
   const sound = useGameAudio(api, route);
-  const autopilot = useAutopilot(api, route, start);
+  const autopilot = useAutopilot(api, route, start, takeover !== null);
+  const { branch, pilotMode } = describeRunStart(takeover, autopilot.mode);
   const enemies = useEnemySettings(api);
   const ghost = useGhostRace(api, route, autopilot.autopilot);
-  const stats = useStatsLog(api, route, autopilot.mode, runId);
-  const replay = useReplayLog(api, route, autopilot.mode, runId);
+  const stats = useStatsLog(api, route, pilotMode, runId, branch);
+  const replay = useReplayLog(api, route, pilotMode, runId, branch);
   const [recordingAdditions, setRecordingAdditionsState] = useState(readRecordingAdditions);
   const [minimapEnemies, setMinimapEnemiesState] = useState(readMinimapEnemies);
   const newerCommit = useUpdateCheck(route);
@@ -1574,6 +1617,20 @@ export function App({
       start();
     }, (error: unknown) => {
       setMenuMessage(`This save could not be loaded: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
+  function playFromReplay(nextTakeover: ReplayTakeover): void {
+    if (!api) {
+      return;
+    }
+    replay.closeViewer();
+    api.decodeSnapshot(nextTakeover.payload).then((snapshot: GameSnapshot) => {
+      setMenuMessage('');
+      setPendingLoad(snapshot);
+      setTakeover(nextTakeover);
+      startRun();
+    }, (error: unknown) => {
+      setMenuMessage(`The game could not go on from the replay: ${error instanceof Error ? error.message : String(error)}`);
     });
   }
   function removeSave(id: string): void {
@@ -1627,6 +1684,10 @@ export function App({
     setRoute('game');
   };
   function start(): void {
+    setTakeover(null);
+    startRun();
+  }
+  function startRun(): void {
     const element = document.getElementById('overlay');
     if (element) {
       element.style.display = 'block';
@@ -1734,7 +1795,8 @@ export function App({
             setPractice,
             setPreparing,
             setResults,
-            skin
+            skin,
+            takeover
           }),
           route === 'results' && createElement(ResultsScreen, {
             bestScore,
@@ -1761,6 +1823,11 @@ export function App({
         })
       ],
       value: language
+    }),
+    createElement(ReplayControl, {
+      api,
+      onTakeOver: playFromReplay,
+      state: replay
     }),
     createElement('div', {
       id: 'overlay'

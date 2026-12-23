@@ -588,20 +588,14 @@ window.addEventListener('resize', dropLeaderboardCache, false);
 let leaderboardFitDrawn: boolean | null = null;
 
 /**
- * The render's cached leaderboard, which lives outside the game: a replay (`replay/player.ts`) records it at its
- * start and swaps its own in around each of its frames.
+ * The render's cached leaderboard, which lives outside the game: a replay log records it at its
+ * start, and a replay (`replay/session.ts`) swaps its own in around its work.
  */
 export interface LeaderboardCache {
   readonly canvas: HTMLCanvasElement | null;
   readonly fitDrawn: boolean | null;
 }
 
-/**
- * Puts another cached leaderboard in place.
- *
- * @param next - The cache to draw with from now on.
- * @returns The cache it replaced.
- */
 /** Drops the cached leaderboard, as a window resize does: the next frame makes a new one, drawn on its next change. */
 export function dropLeaderboardCache(): void {
   spatialGrid = null;
@@ -616,6 +610,12 @@ export function readLeaderboardCache(): LeaderboardCache {
   return { canvas: spatialGrid, fitDrawn: leaderboardFitDrawn };
 }
 
+/**
+ * Puts another cached leaderboard in place.
+ *
+ * @param next - The cache to draw with from now on.
+ * @returns The cache it replaced.
+ */
 export function swapLeaderboardCache(next: LeaderboardCache): LeaderboardCache {
   const previous: LeaderboardCache = { canvas: spatialGrid, fitDrawn: leaderboardFitDrawn };
   spatialGrid = next.canvas;
@@ -646,6 +646,20 @@ function leaderboardCacheScale(devicePixelRatio: number): number {
   return 1 / Math.min(devicePixelRatio, 1);
 }
 export function drawLeaderboard(renderContext: RenderContext): void {
+  const ctx = ensureNonNullable(renderContext.ctx);
+  const rows = updateLeaderboardCache(renderContext);
+  ctx.save();
+  ctx.resetTransform();
+  ctx.drawImage(rows, ctx.canvas.width - rows.width, 0);
+  ctx.restore();
+}
+/**
+ * Draws the cached leaderboard rows again when the standings or the name fit changed.
+ *
+ * @param renderContext - The frame's render context.
+ * @returns The cache.
+ */
+function updateLeaderboardCache(renderContext: RenderContext): HTMLCanvasElement {
   const {
     devicePixelRatio
   } = renderContext;
@@ -672,10 +686,7 @@ export function drawLeaderboard(renderContext: RenderContext): void {
       context.restore();
     }
   }
-  ctx.save();
-  ctx.resetTransform();
-  ctx.drawImage(spatialGrid, ctx.canvas.width - spatialGrid.width, 0);
-  ctx.restore();
+  return spatialGrid;
 }
 export function drawLeaderboardRows(context: CanvasRenderingContext2D, renderContext: RenderContext): void {
   const {
@@ -927,6 +938,19 @@ export function renderGame(game: Game): void {
   }
   if (game.debug || game.recording || game.replaying) {
     renderDebugOverlay(game);
+  }
+}
+/**
+ * Does what a drawn frame leaves for the next one, without drawing it: the canvas's size, the camera's position and
+ * the cached leaderboard. A replay sent to a frame (`replay/session.ts`) runs it for the frames in between. Whatever
+ * the render comes to keep between frames belongs here too.
+ *
+ * @param game - The game.
+ */
+export function trackFrame(game: Game): void {
+  const renderContext = game.getRenderContext();
+  if (renderContext && game.player) {
+    updateLeaderboardCache(renderContext);
   }
 }
 interface Metric {

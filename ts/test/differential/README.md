@@ -161,6 +161,16 @@ frame 1500, past the scenario's own death near frame 1000 and the 16th bot that 
 It fails when the restore leaves out the game's random generator. The vector pool and the id counter are restored
 too, but the test would still pass without them, so their restore is defensive rather than proven.
 
+## The replay player test
+
+`replay-player.integration.test.ts` plays a run with every frame's pixels hashed, opens its replay log and sends it back
+and forth. Every frame it arrives at must hash as it did live, in a normal run (over a window resize and the death) and in
+a practice run longer than the first kept state's 600 frames, over its respawns. Then it goes through the page's own
+buttons: **Watch**, the seek bar, **Play from here**. The live game must stand paused at that frame, with the replay's
+state and picture (the standings are redrawn, so up to 0.5% of the pixels may differ; 0.014% did). It plays on, and its
+own replay log must name the replay and frame it came from and play back frame for frame. A log from another build is
+refused with both builds named.
+
 ## What it does not cover, and why
 
 - **The menus and the results screen.** The test reaches the game through `startGame()`, so it never clicks

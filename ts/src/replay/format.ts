@@ -13,9 +13,10 @@
 import type { Config } from '../engine.ts';
 import type { EnemySettings } from '../entities/enemy-modes.ts';
 import type { LanguageStrings } from '../i18n.ts';
+import type { RunBranch } from '../runs/branch.ts';
 
 export const REPLAY_FORMAT = 'paperio2-replay';
-export const REPLAY_FORMAT_VERSION = 1;
+export const REPLAY_FORMAT_VERSION = 2;
 
 /** A number as the log writes it. */
 export type ReplayNumber = '-0' | '-Infinity' | 'Infinity' | 'NaN' | number;
@@ -67,6 +68,8 @@ export interface ReplayFrame {
 export interface ReplayHeader {
   /** `game.best`, the best score the run started with. */
   readonly best: null | number;
+  /** The replay and the moment the run was taken over from, or `null` for a run played from its start. */
+  readonly branch: null | RunBranch;
   readonly build: number;
   /** The commit the page was built from, or `null` outside a checkout. A replay is exact on the same build only. */
   readonly commit: null | string;
@@ -167,7 +170,7 @@ export function describeBuildMismatch(logCommit: null | string, pageCommit: null
   if (logCommit === null || pageCommit === null || logCommit === pageCommit) {
     return null;
   }
-  return `This log was recorded by build ${logCommit}, and this page is build ${pageCommit}. A replay is exact only on the build that recorded it, so it can only be made into a video by build ${logCommit}.`;
+  return `This log was recorded by build ${logCommit}, and this page is build ${pageCommit}. A replay is exact only on the build that recorded it, so it can only be played, or made into a video, by build ${logCommit}.`;
 }
 
 /**
@@ -220,9 +223,7 @@ export function parseReplay(text: string): ParsedReplay {
   if (!isReplayHeader(header)) {
     throw new Error('This is not a replay log');
   }
-  if (header.version !== REPLAY_FORMAT_VERSION) {
-    throw new Error(`This replay log has format ${String(header.version)}; this page reads ${String(REPLAY_FORMAT_VERSION)}`);
-  }
+  assertFormatVersion(header);
   const frames = rest.map((line: string, index: number): ReplayFrame => {
     const frame: unknown = JSON.parse(line);
     if (!isReplayFrame(frame)) {
@@ -254,9 +255,7 @@ export function readReplayHeader(text: string): ReplayHeader {
   if (!isReplayHeader(header)) {
     throw new Error('This is not a replay log');
   }
-  if (header.version !== REPLAY_FORMAT_VERSION) {
-    throw new Error(`This replay log has format ${String(header.version)}; this page reads ${String(REPLAY_FORMAT_VERSION)}`);
-  }
+  assertFormatVersion(header);
   return header;
 }
 
@@ -269,6 +268,15 @@ export function readReplayHeader(text: string): ReplayHeader {
  */
 export function serializeReplay(header: ReplayHeader, frames: readonly ReplayFrame[]): string {
   return `${[header, ...frames].map((line: ReplayFrame | ReplayHeader) => JSON.stringify(line)).join('\n')}\n`;
+}
+
+function assertFormatVersion(header: ReplayHeader): void {
+  if (header.version === REPLAY_FORMAT_VERSION) {
+    return;
+  }
+  // Another format is another build too, and the build is what a player can look for.
+  const recordedBy = typeof header.commit === 'string' ? `, recorded by build ${header.commit}` : '';
+  throw new Error(`This replay log has format ${String(header.version)}${recordedBy}; this page reads ${String(REPLAY_FORMAT_VERSION)}`);
 }
 
 function isReplayFrame(value: unknown): value is ReplayFrame {
