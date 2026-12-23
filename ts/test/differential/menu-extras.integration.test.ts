@@ -4,7 +4,7 @@
  * Proves the menu's layout in a real page. Everything this copy adds sits behind one Extras button, so the closed
  * menu fits the window like the original's. Opened in a short window, the menu scrolls under the wheel until the
  * Recordings panel near its bottom is on screen. The retired recording mode leaves nothing behind: R hides nothing, and
- * its stored switch is removed on load.
+ * its stored switch is removed on load. Every switch that steps through values comes back to its first one.
  */
 
 import type {
@@ -44,6 +44,17 @@ const SCENARIO: Scenario = { expectedCoverage: {}, frames: 0, keys: [], name: 'm
 /** The menu elements this copy adds. */
 const ADDED_IDS = ['extras-toggle', 'extras-panel', 'practice-menu', 'recordings', 'runs'] as const;
 
+const ENEMY_STORAGE_KEY = 'paperio2.enemies';
+/** The Extras buttons that step through values, each with how many it has. */
+const CYCLING_BUTTONS = [
+  { id: 'autopilot-toggle', values: 3 },
+  { id: 'enemy-mode', values: 10 },
+  { id: 'enemy-vision', values: 2 },
+  { id: 'enemy-level', values: 6 },
+  { id: 'enemy-count', values: 6 },
+  { id: 'killed-land', values: 2 }
+] as const;
+
 interface Layout {
   readonly clientHeight: number;
   readonly overflowY: string;
@@ -52,6 +63,39 @@ interface Layout {
 
 async function addedIdsShown(page: Page): Promise<string[]> {
   return page.evaluate((ids: readonly string[]) => ids.filter((id) => document.getElementById(id) !== null), ADDED_IDS);
+}
+
+/**
+ * Clicks a button and waits for its new label.
+ *
+ * @param page - The page.
+ * @param id - The button's id.
+ * @returns The label after the click.
+ */
+async function clickForLabel(page: Page, id: string): Promise<string> {
+  await page.evaluate((elementId: string) => {
+    const element = document.getElementById(elementId);
+    if (!(element instanceof HTMLButtonElement)) {
+      throw new Error(`No button #${elementId}`);
+    }
+    element.click();
+  }, id);
+  await steps(page, EFFECT_FRAMES);
+  return labelOf(page, id);
+}
+
+async function killersTakeLand(page: Page): Promise<unknown> {
+  return page.evaluate((): unknown => Reflect.get(window.paperio2api.game, 'killersTakeLand'));
+}
+
+async function labelOf(page: Page, id: string): Promise<string> {
+  return page.evaluate((elementId: string) => {
+    const element = document.getElementById(elementId);
+    if (!(element instanceof HTMLButtonElement)) {
+      throw new Error(`No button #${elementId}`);
+    }
+    return element.textContent;
+  }, id);
 }
 
 async function layout(page: Page): Promise<Layout> {
@@ -152,6 +196,39 @@ describe('the menu', () => {
       await pressRecordingKey(page);
       expect(await addedIdsShown(page), 'R hides nothing').toEqual([...ADDED_IDS]);
       expect(await page.evaluate(() => document.getElementById('recording-notice')), 'R shows no notice').toBeNull();
+    } finally {
+      await page.close();
+    }
+  }, TIMEOUT_MILLISECONDS);
+
+  it.each(CYCLING_BUTTONS)('steps #$id through its $values values and back to the first', async ({ id, values }) => {
+    // Vision is only offered in a mode that looks for the player.
+    const stored = JSON.stringify({ count: null, level: null, mode: id === 'enemy-vision' ? 'chase' : 'original', vision: 'whitebox' });
+    const page = await open({ [ENEMY_STORAGE_KEY]: stored, 'paperio2.extras': 'open' });
+    try {
+      await steps(page, EFFECT_FRAMES);
+      const first = await labelOf(page, id);
+      const labels = [first];
+      for (let click = 1; click < values; click++) {
+        labels.push(await clickForLabel(page, id));
+      }
+      expect(new Set(labels).size, `every label differs: ${labels.join(', ')}`).toBe(values);
+      expect(await clickForLabel(page, id), 'one more click is back at the first value').toBe(first);
+      expect(await page.evaluate((key: string) => localStorage.getItem(key), ENEMY_STORAGE_KEY), 'the stored settings are back').toBe(stored);
+    } finally {
+      await page.close();
+    }
+  }, TIMEOUT_MILLISECONDS);
+
+  it('switches a stored To the killer back to the original, in storage and in the game', async () => {
+    const page = await open({ [ENEMY_STORAGE_KEY]: JSON.stringify({ land: 'killer' }), 'paperio2.extras': 'open' });
+    try {
+      await steps(page, EFFECT_FRAMES);
+      expect(await labelOf(page, 'killed-land')).toBe('Killed land: To the killer');
+      expect(await killersTakeLand(page)).toBe(true);
+      expect(await clickForLabel(page, 'killed-land')).toBe('Killed land: Empty (original)');
+      expect(await page.evaluate((key: string) => localStorage.getItem(key), ENEMY_STORAGE_KEY)).not.toContain('land');
+      expect(await killersTakeLand(page)).toBe(false);
     } finally {
       await page.close();
     }
