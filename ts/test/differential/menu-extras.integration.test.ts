@@ -52,7 +52,8 @@ const CYCLING_BUTTONS = [
   { id: 'enemy-vision', values: 2 },
   { id: 'enemy-level', values: 6 },
   { id: 'enemy-count', values: 6 },
-  { id: 'killed-land', values: 2 }
+  { id: 'killed-land', values: 2 },
+  { id: 'cut-off-land', values: 2 }
 ] as const;
 
 interface Layout {

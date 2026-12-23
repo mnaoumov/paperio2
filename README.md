@@ -437,11 +437,25 @@ you or a bot, and it goes with every mode above:
   only by the original's rules: trail cut, surrounded, or the point you left
   your land by taken.
 
-The demo pilots play on with it, but plan as if the piece they last stood on were
+**Cut-off land**: what becomes of the part of a territory that a capture cuts off
+from the rest. **Empty (original)** leaves it to nobody. **To the cutter** gives it
+to whoever made the capture, you or a bot. It goes with every mode above, and with
+or without **Killed land**:
+
+- The original decides which part the owner keeps: the one it is in, or the one its
+  trail starts from. Every other part goes to the cutter, however many there are.
+- The part merges with the cutter's land. Where that would wall in another player,
+  it stays a piece of its own, which works like the pieces above.
+- Nobody dies of the hand-over: a third player whose trail or head is on the part is
+  simply on the cutter's land from then on.
+- A capture that kills the owner cuts nothing off: **Killed land** decides about its
+  land.
+
+The demo pilots play on with both, but plan as if the piece they last stood on were
 their only land.
 
-**Against the demo autopilot.** `npm run benchmark -- --enemies <mode>[:<vision>][+land],...`
-adds a row per enemy mode, and `+land` turns **Killed land** on. The whitebox pilot against each, 4 seeds, 15 minutes
+**Against the demo autopilot.** `npm run benchmark -- --enemies <mode>[:<vision>][+land][+cut],...`
+adds a row per enemy mode; `+land` turns **Killed land** on, and `+cut` **Cut-off land**. The whitebox pilot against each, 4 seeds, 15 minutes
 each, on 2026-10-22:
 
 | Enemies | Wins | Deaths (cause) | Alive at the limit (median %) |

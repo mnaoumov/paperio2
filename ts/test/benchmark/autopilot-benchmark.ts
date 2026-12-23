@@ -10,7 +10,7 @@
  *
  * `npm run benchmark -- --modes whitebox,blackbox --enemies original,chase:blackbox --seeds 10 --first-seed 1 [--seed-list 3,7] --max-minutes 20 --parallel 4 [--why] [--stats <dir>]`
  *
- * `--enemies` takes the enemy modes to play against, each `<mode>` or `<mode>:<vision>` (`whitebox` by default), with `+land` after it to hand killed land to the killer, and reports a row
+ * `--enemies` takes the enemy modes to play against, each `<mode>` or `<mode>:<vision>` (`whitebox` by default), with `+land` after it to hand killed land to the killer and `+cut` to hand cut-off land to the cutter, and reports a row
  * per autopilot mode and enemy mode.
  *
  * `--why` prints, for every run that does not win, its last phase changes and how its killer was behaving, and the

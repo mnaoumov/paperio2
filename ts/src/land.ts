@@ -2,11 +2,11 @@
  * @file
  *
  * Land that changes hands whole: with the "Killed land" setting on, a killed unit's territory goes to its killer
- * instead of becoming empty.
+ * instead of becoming empty, and with "Cut-off land" on, so do the parts a capture cuts off a territory to the cutter.
  *
  * The engine knows one simple outline per unit, and inherited land is often far from the killer's own. So a unit has
  * `lands` beside its `base`: more territories of its own, each a simple outline too. `base` is always the piece the unit
- * is on or last left, which is what lets the engine and the bots go on treating it as the unit's only home. Three things
+ * is on or last left, which is what lets the engine and the bots go on treating it as the unit's only home. Four things
  * can happen to land, each queued by the engine while a unit moves and settled here right after that unit's step, when no
  * crossing of the step is still being handled:
  *
@@ -15,9 +15,11 @@
  * - **join**: a unit walked from one of its pieces to another (or back onto land it has just inherited). The trail, as
  *   wide as it is drawn, becomes land that joins the pieces, and what they enclose together is captured.
  * - **capture**: an ordinary capture, already done by the engine, that may have run over pieces that are nobody's `base`.
+ * - **cut-off**: a capture has cut a territory into parts, and its owner goes on with one of them. What nobody holds of
+ *   the others goes to the cutter, just as inherited land does.
  *
  * Whenever an outline changes, the trails that cross it are traced again, because the engine records a crossing only as
- * a unit makes it. With the setting off nothing is ever queued, and no unit has `lands`.
+ * a unit makes it. With both settings off nothing is ever queued, and no unit has `lands`.
  */
 
 import { ensureNonNullable } from '@mnaoumov/typescript-lib/type-guards';
@@ -55,6 +57,13 @@ export interface CaptureChange {
   readonly unit: Unit;
 }
 
+/** The parts a cut has taken off a territory, on their way to the cutter. They may include ground it has captured already. */
+export interface CutOffChange {
+  readonly cutter: Unit;
+  readonly kind: 'cut-off';
+  readonly outlines: readonly Outline[];
+}
+
 /** A killed unit's land on its way to the killer. */
 export interface InheritanceChange {
   readonly killer: Unit;
@@ -70,7 +79,7 @@ export interface JoinChange {
 }
 
 /** A change of land waiting for the end of the step it happened in. */
-export type LandChange = CaptureChange | InheritanceChange | JoinChange;
+export type LandChange = CaptureChange | CutOffChange | InheritanceChange | JoinChange;
 
 /** A piece or a gap smaller than this, in square world units, is rounding and no land. */
 const MIN_AREA = 1;
@@ -117,6 +126,9 @@ export function settleLand(game: Game): void {
     switch (change.kind) {
       case 'capture':
         settleCapture(game, change);
+        break;
+      case 'cut-off':
+        settleCutOff(game, change);
         break;
       case 'inheritance':
         settleInheritance(game, change);
@@ -247,6 +259,18 @@ function outlineOf(territory: Territory): Outline {
   return territory.polygon.points();
 }
 
+// Puts the vertices only the clipper has made of an outline onto a territory it borders, so the two share the border exactly.
+function pinVertices(outline: Outline, neighbor: Territory): void {
+  if (!mayOverlap(outline, outlineOf(neighbor))) {
+    return;
+  }
+  for (const point of outline) {
+    if (point.segments.length === 0 && neighbor.polygon.segments.some((segment) => isOn(point, segment.start, segment.end))) {
+      insertIntoOutline(neighbor.polygon, point);
+    }
+  }
+}
+
 // Puts a crossing of a territory's outline, at one of its vertices, on a trail's record.
 function recordCrossing(track: Trail, territory: Territory, point: Vector, enter: boolean): void {
   const segment = ensureNonNullable(territory.polygon.segments.find((candidate) => candidate.start === point));
@@ -344,11 +368,35 @@ function settleCapture(game: Game, { outline, unit }: CaptureChange): void {
   retraceTrails(game, changed);
 }
 
-function settleInheritance(game: Game, { killer, outlines }: InheritanceChange): void {
-  const owner = findHeir(killer);
+// Gives the cutter what nobody holds of the parts its cut has taken off a territory.
+function settleCutOff(game: Game, { cutter, outlines }: CutOffChange): void {
+  // The cut-off parts of a cutter that has died in the same step share the fate of its own land.
+  const owner = game.killersTakeLand || !cutter.death ? findHeir(cutter) : null;
   if (!owner) {
     return;
   }
+  const held = game.units.flatMap((unit) => unit.territories.map(outlineOf));
+  const parts = outlines.flatMap((outline) => subtractOutlines(outline, held.filter((other) => mayOverlap(other, outline)))).filter((part) => Math.abs(signedArea(part)) >= MIN_AREA);
+  if (parts.length === 0) {
+    return;
+  }
+  for (const part of parts) {
+    for (const land of owner.territories) {
+      pinVertices(part, land);
+    }
+  }
+  giveLand(game, owner, parts);
+}
+
+function settleInheritance(game: Game, { killer, outlines }: InheritanceChange): void {
+  const owner = findHeir(killer);
+  if (owner) {
+    giveLand(game, owner, outlines);
+  }
+}
+
+// Adds outlines to a unit's land, each merged with what it touches or as a piece of its own.
+function giveLand(game: Game, owner: Unit, outlines: readonly Outline[]): void {
   const before = owner.square;
   const changed = new Set<Territory>();
   for (const outline of outlines) {
@@ -460,7 +508,8 @@ function isOn(point: Vector, start: Vector, end: Vector): boolean {
 
 /**
  * Takes the new land's ground from every other unit. As after an ordinary cut, a `base` keeps the part its unit is in, or
- * its trail starts from, and the rest becomes empty; any other piece keeps its largest part.
+ * its trail starts from, and any other piece keeps its largest part. The rest becomes empty, or goes to the cutter when
+ * the setting says so.
  *
  * @param game - The game.
  * @param land - The new land.
@@ -506,6 +555,11 @@ function takeGround(land: Territory, taken: Outline, taker: Unit, canKeep: (part
   const kept = solid.find(canKeep) ?? solid[0];
   if (kept) {
     reshape(land, kept);
+    const { game } = land.unit;
+    const cutOff = parts.filter((part) => part !== kept);
+    if (game.cuttersTakeLand && cutOff.length > 0) {
+      game.landChanges.push({ cutter: taker, kind: 'cut-off', outlines: cutOff });
+    }
     return true;
   }
   if (land === land.unit.base) {

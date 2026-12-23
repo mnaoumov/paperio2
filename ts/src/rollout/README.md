@@ -115,7 +115,7 @@ failure or cancellation; gameplay DOM, focus, hooks and timers are untouched.
 The save codec deliberately omits particles, notifications and spare vectors.
 Existing particles can carry random-consuming callbacks, so a start with any
 particles is rejected. Pending game-clock timers/death, practice, custom enemy
-modes, the killed-land setting, input recordings/replays, city managers, test mode and nonempty achievement
+modes, the killed-land and cut-off-land settings, input recordings/replays, city managers, test mode and nonempty achievement
 profiles are also rejected. Non-default states of the original bot FSM are
 supported. Ordinary main-game achievement profiles are empty. Notifications are
 cosmetic; spare vector identity does not determine movement. Child timers are not

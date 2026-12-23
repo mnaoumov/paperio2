@@ -245,7 +245,7 @@ function summary(list: readonly Game[]): string {
       [
         '',
         game.label,
-        `${enemies.mode}${enemies.mode === 'original' ? '' : `:${enemies.vision}`}${enemies.land === 'killer' ? '+land' : ''}`,
+        `${enemies.mode}${enemies.mode === 'original' ? '' : `:${enemies.vision}`}${enemies.land === 'killer' ? '+land' : ''}${enemies.cutOff === 'cutter' ? '+cut' : ''}`,
         formatTime(end?.t ?? lastSample?.t ?? 0),
         outcomeText(game),
         `${(end?.pct ?? lastSample?.pct ?? 0).toFixed(PERCENT_DIGITS)}%`,

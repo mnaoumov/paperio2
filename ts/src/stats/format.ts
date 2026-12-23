@@ -9,7 +9,7 @@
 import type { RunBranch } from '../runs/branch.ts';
 
 /** Bumped whenever a line's shape changes, so a reader can tell old logs apart. */
-export const STATS_FORMAT_VERSION = 6;
+export const STATS_FORMAT_VERSION = 7;
 
 /** Game time between two samples, in milliseconds. */
 export const STATS_SAMPLE_MILLISECONDS = 250;
@@ -99,6 +99,8 @@ export interface StatsEndLine {
 /** The enemy settings the game was played against. */
 export interface StatsEnemies {
   readonly count: null | number;
+  /** `cutter` when the parts a capture cut off a territory went to the cutter; left out for the original's, where they become empty. */
+  readonly cutOff?: string;
   /** `killer` when a killed unit's land went to its killer; left out for the original's, where it becomes empty. */
   readonly land?: string;
   readonly level: null | number;

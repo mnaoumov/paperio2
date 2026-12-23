@@ -161,12 +161,16 @@ frame 1500, past the scenario's own death near frame 1000 and the 16th bot that 
 It fails when the restore leaves out the game's random generator. The vector pool and the id counter are restored
 too, but the test would still pass without them, so their restore is defensive rather than proven.
 
-## The replay player test
+## The land settings test
 
 `killed-land.integration.test.ts` plays 80 seconds of a crowded free-for-all with the **Killed land** setting on and off.
 On, every killer must gain its victim's land, a save taken while units hold land in several pieces must come back the
 same, and no frame may throw. Off, nobody may ever hold a second piece. `KILLED_LAND_SCREENSHOT_DIR=<dir>` saves each
-run's last frame.
+run's last frame. The same game is played with **Cut-off land** on, alone and with **Killed land**: in a frame in which
+nobody dies, the land all units hold together may never shrink, because whatever one loses another gets. With it off, the
+same check must find the parts the cuts leave empty.
+
+## The replay player test
 
 `replay-player.integration.test.ts` plays a run with every frame's pixels hashed, opens its replay log and sends it back
 and forth. Every frame it arrives at must hash as it did live, in a normal run (over a window resize and the death) and in

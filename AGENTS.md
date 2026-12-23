@@ -785,6 +785,24 @@ for the original's) sets `Game.killersTakeLand`, beside the enemy modes rather t
 - **The engine's `Бывает ли такое?` throw in `moveUnit` is the original's own guard**, not this feature's: units steered at
   random in a tight crowd reach it about as often with the setting off (14 of 40 fuzz seeds) as on (12 of 40).
 
+### Cut-off land
+
+**A second setting hands the parts a capture cuts off a territory to the cutter** (owner request 2026-12-23).
+`EnemySettings.cutOff` (`'cutter'`, left out for the original's) sets `Game.cuttersTakeLand`. It is independent of Killed
+land, and everything above holds for it too: with either setting on a unit may own several territories.
+
+- **Two places cut, and each queues a `cut-off` change** with the parts the owner lost: `mergeComeback` in `handleReturn`
+  (an ordinary capture over a `base`; its lost part still includes ground the capture took) and `takeGround` in `land.ts`
+  (a `Unit.lands` piece, or a join's cut). A new place that cuts an outline must queue one as well.
+- **`settleCutOff` gives the cutter only what no unit holds**, by subtracting every territory first, so the order of the
+  changes in the queue does not matter and nothing is handed over twice. `giveLand`, which inheritance uses too, then
+  merges it or keeps it as a piece.
+- **`pinVertices` comes before the merge**: a vertex only the clipper has made is rounded off the cutter's outline by up
+  to 1e-4, and without it on that outline the two would not join along a slanted border.
+- **The invariant to test with**: with the setting on, the land all units hold together never shrinks in a step in which
+  nobody dies. `killed-land.integration.test.ts` checks it on real bots, `src/land.test.ts` has each case, and the
+  benchmark's `--enemies <mode>+cut` (or `+land+cut`) plays it.
+
 ## The wall
 
 **The original lets a unit leave the arena, and the `ts/` reconstruction does not** (owner report, 2026-11-11: the
