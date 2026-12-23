@@ -77,7 +77,7 @@ import { noop } from './shared/noop.ts';
 import { Skin } from './skins/skin.ts';
 
 export const SAVE_FORMAT = 'paperio2-save';
-export const SAVE_FORMAT_VERSION = 3;
+export const SAVE_FORMAT_VERSION = 4;
 /** The longest save payload written, in characters: `localStorage` holds about five million per origin. */
 export const MAX_SAVE_CHARACTERS = 4_000_000;
 export const SAVE_INDEX_KEY = 'paperio2.saves';
@@ -469,14 +469,14 @@ function externalTagOf(game: Game, value: object): ExternalTag | undefined {
 }
 
 /**
- * Finds the polygon paths that lag behind their polygons: each unit's base and the wall.
+ * Finds the polygon paths that lag behind their polygons: each unit's land and the wall.
  *
  * @param fields - The snapshot's game fields.
  * @returns Each stale path with the points it was built from.
  */
 function findStalePaths(fields: SnapshotGraph['fields']): Map<Path2D, readonly number[]> {
   const stale = new Map<Path2D, readonly number[]>();
-  const polygons = [fields.border.polygon, ...fields.units.map((unit) => unit.base.polygon)];
+  const polygons = [fields.border.polygon, ...fields.units.flatMap((unit) => unit.territories.map((land) => land.polygon))];
   for (const polygon of polygons) {
     const built = polygon.path && polygonPathPointsOf(polygon.path);
     if (polygon.path && built && !samePoints(built, polygonPoints(polygon))) {

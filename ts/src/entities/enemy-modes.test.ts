@@ -26,6 +26,8 @@ describe('parseEnemySettings', () => {
 
   it('drops unknown values field by field', () => {
     expect(parseEnemySettings(JSON.stringify({ count: 7, level: 2, mode: 'zombies', vision: 'xray' }))).toEqual(DEFAULT_ENEMY_SETTINGS);
+    expect(parseEnemySettings(JSON.stringify({ land: 'nobody' }))).toEqual(DEFAULT_ENEMY_SETTINGS);
+    expect(parseEnemySettings(JSON.stringify({ land: 'killer' }))).toEqual({ ...DEFAULT_ENEMY_SETTINGS, land: 'killer' });
     expect(parseEnemySettings(JSON.stringify({ mode: 'suicidal' }))).toEqual({ ...DEFAULT_ENEMY_SETTINGS, mode: 'suicidal' });
   });
 });

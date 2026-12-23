@@ -154,7 +154,9 @@ export class Territory {
       }
       this.polygon.insert(intersectionSegment, intersectionPoint);
       unit.track.add(intersectionPoint);
-      if (unit.track.polyline.end) {
+      if (this !== unit.base) {
+        this.unit.game.handleOtherLand(unit, this);
+      } else if (unit.track.polyline.end) {
         this.unit.game.handleReturn(unit);
       }
       unit.in = this;

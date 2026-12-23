@@ -365,7 +365,7 @@ same games.
 
 ### Enemy modes
 
-The reconstruction can change how the bots play. Four menu buttons set it, the
+The reconstruction can change how the bots play. Five menu buttons set it, the
 browser remembers them, and they apply at once, to the menu's bots as well. They
 combine with practice mode and the demo autopilot.
 
@@ -418,8 +418,30 @@ to Ramp (original).
 **Bots**: how many bots play, from 0 to 30. **15 (original)** is the original's
 count; past 30 the button wraps back to it.
 
-**Against the demo autopilot.** `npm run benchmark -- --enemies <mode>[:<vision>],...`
-adds a row per enemy mode. The whitebox pilot against each, 4 seeds, 15 minutes
+**Killed land**: what becomes of a killed unit's territory. **Empty (original)**
+leaves it to nobody. **To the killer** gives all of it to whoever killed the unit,
+you or a bot, and it goes with every mode above:
+
+- Land that touches the killer's own merges with it. Land that is far away stays a
+  piece of its own, and every piece counts: in the percentage, on the
+  leaderboard, on the minimap and for the win.
+- You are home on any of your pieces. Going from one to another joins them:
+  your trail becomes a strip of land, and what the strip and the pieces enclose
+  is captured, like any loop.
+- The kill does not close your own trail, unless you are standing on the land you
+  just got: then you are home.
+- A unit nobody killed (it hit the wall or its own trail) leaves its land empty.
+  If the killer dies in the same moment, the land goes on to the killer's own
+  killer.
+- An enemy's capture that surrounds one of your pieces takes that piece. You die
+  only by the original's rules: trail cut, surrounded, or the point you left
+  your land by taken.
+
+The demo pilots play on with it, but plan as if the piece they last stood on were
+their only land.
+
+**Against the demo autopilot.** `npm run benchmark -- --enemies <mode>[:<vision>][+land],...`
+adds a row per enemy mode, and `+land` turns **Killed land** on. The whitebox pilot against each, 4 seeds, 15 minutes
 each, on 2026-10-22:
 
 | Enemies | Wins | Deaths (cause) | Alive at the limit (median %) |
@@ -675,6 +697,9 @@ back to the original `app2.js` and says so in the browser console. Add
   from the original's without editing it, plus a fixed difficulty and a bot
   count. Original is the default and runs the bots exactly as the shipped game
   does, which `npm run test:integration` checks frame for frame.
+- A killed-land setting in the `ts/` reconstruction (`ts/src/land.ts`): a killed
+  unit's territory goes to its killer instead of becoming empty. It is off by
+  default, and then the game plays exactly as the shipped one does.
 - Racing in the `ts/` reconstruction (`ts/src/seed.ts`, `ts/src/ghost/`): a
   shareable `?seed=` that starts every Play on the same map, a ghost of the best
   run on that map, and a showcase view for the demo that follows the leader

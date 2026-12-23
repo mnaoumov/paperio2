@@ -146,7 +146,7 @@ describe('StatsLog', () => {
       frame(game);
     }
     const lines = parse(log.finish());
-    expect(lines[0]).toMatchObject({ format: 5, pilot: 'human', sampleMilliseconds: 250, timeZone: 'America/Mexico_City', type: 'header', utcOffsetMinutes: -360 });
+    expect(lines[0]).toMatchObject({ format: 6, pilot: 'human', sampleMilliseconds: 250, timeZone: 'America/Mexico_City', type: 'header', utcOffsetMinutes: -360 });
     const samples = lines.filter((line: StatsLine) => line.type === 'sample');
     expect(samples.length).toBe(4);
     expect(samples[0]).toMatchObject({ pct: 1, rank: 2, steer: 'human', units: 2, x: 10, y: 21, zone: 'own' });

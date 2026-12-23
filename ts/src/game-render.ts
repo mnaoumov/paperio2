@@ -9,7 +9,10 @@ import type {
   Game,
   MetricEvents
 } from './engine.ts';
-import type { Trail } from './entities/territory-trail.ts';
+import type {
+  Territory,
+  Trail
+} from './entities/territory-trail.ts';
 import type {
   City,
   Unit
@@ -348,9 +351,11 @@ export function drawBaseFills(renderContext: RenderContext): void {
     trackWidth
   } = game.config;
   game.units.forEach((unit: Unit) => {
-    if (boundsInView({ bounds: ensureNonNullable(unit.base.polygon.bounds) }, trackWidth) || game.debugView) {
-      fillPath(ctx, ensureNonNullable(unit.base.polygon.path), unit.skin.pattern?.pattern ?? unit.skin.colors.main);
-    }
+    unit.territories.forEach(({ polygon }: Territory) => {
+      if (boundsInView({ bounds: ensureNonNullable(polygon.bounds) }, trackWidth) || game.debugView) {
+        fillPath(ctx, ensureNonNullable(polygon.path), unit.skin.pattern?.pattern ?? unit.skin.colors.main);
+      }
+    });
   });
 }
 export function drawTrailUnderlays(renderContext: RenderContext): void {
@@ -461,9 +466,11 @@ export function drawBaseBacks(renderContext: RenderContext): void {
     trackWidth
   } = game.config;
   game.units.forEach((unit: Unit) => {
-    if (boundsInView({ bounds: ensureNonNullable(unit.base.polygon.bounds) }, trackWidth)) {
-      fillPath(ctx, ensureNonNullable(unit.base.polygon.path), unit.skin.colors.back);
-    }
+    unit.territories.forEach(({ polygon }: Territory) => {
+      if (boundsInView({ bounds: ensureNonNullable(polygon.bounds) }, trackWidth)) {
+        fillPath(ctx, ensureNonNullable(polygon.path), unit.skin.colors.back);
+      }
+    });
   });
 }
 export function drawArenaBackground(renderContext: RenderContext): void {
@@ -557,10 +564,12 @@ export function drawMinimap(renderContext: RenderContext): void {
   if (showsMinimapEnemies(game.config.minimapEnemies, game.looksOriginal)) {
     drawMinimapEnemies(ctx, game.units.filter((unit: Unit) => !game.isPlayer(unit)), minimapStrokeWidth);
   }
-  fillPath(ctx, ensureNonNullable(game.player.base.polygon.path), game.player.skin.colors.main);
-  strokePath(ctx, ensureNonNullable(game.player.base.polygon.path), game.player.skin.colors.back, minimapStrokeWidth / HALF_DIVISOR);
+  for (const { polygon } of game.player.territories) {
+    fillPath(ctx, ensureNonNullable(polygon.path), game.player.skin.colors.main);
+    strokePath(ctx, ensureNonNullable(polygon.path), game.player.skin.colors.back, minimapStrokeWidth / HALF_DIVISOR);
+  }
   strokeTrail(ctx, game.player.skin.colors.back, game.player.track, game.player.position, minimapStrokeWidth / HALF_DIVISOR);
-  const borderColor = game.units.some((unit: Unit) => !game.isPlayer(unit) && unit.in === ensureNonNullable(game.player).base) ? '#ff0000' : '#00000099';
+  const borderColor = game.units.some((unit: Unit) => !game.isPlayer(unit) && unit.in !== null && unit.in.unit === game.player) ? '#ff0000' : '#00000099';
   strokePath(ctx, ensureNonNullable(game.border.polygon.path), borderColor, minimapStrokeWidth);
   ctx.beginPath();
   ctx.arc(game.player.position.x, game.player.position.y, minimapStrokeWidth, 0, FULL_TURN);
@@ -579,7 +588,7 @@ export function drawMinimap(renderContext: RenderContext): void {
   }
   ctx.restore();
   // Observe only the own polygon that was just shown, never a bot's capture or an unclosed trail.
-  game.sounds?.onMinimapDrawn(game.player.base.polygon.square() / (game.space.width * game.space.height), minimapSize / devicePixelRatio);
+  game.sounds?.onMinimapDrawn(game.player.territories.reduce((sum: number, { polygon }: Territory) => sum + polygon.square(), 0) / (game.space.width * game.space.height), minimapSize / devicePixelRatio);
 }
 /** The leaderboard rows, drawn only when `game.topListChanged`; a window resize drops it, and the next frame makes a new one. */
 let spatialGrid: HTMLCanvasElement | null = null;

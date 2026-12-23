@@ -10,7 +10,7 @@
  *
  * `npm run benchmark -- --modes whitebox,blackbox --enemies original,chase:blackbox --seeds 10 --first-seed 1 [--seed-list 3,7] --max-minutes 20 --parallel 4 [--why] [--stats <dir>]`
  *
- * `--enemies` takes the enemy modes to play against, each `<mode>` or `<mode>:<vision>` (`whitebox` by default), and reports a row
+ * `--enemies` takes the enemy modes to play against, each `<mode>` or `<mode>:<vision>` (`whitebox` by default), with `+land` after it to hand killed land to the killer, and reports a row
  * per autopilot mode and enemy mode.
  *
  * `--why` prints, for every run that does not win, its last phase changes and how its killer was behaving, and the
@@ -66,6 +66,7 @@ import {
   openVariant
 } from '../differential/harness.ts';
 import { buildBenchmark } from './build.ts';
+import { parseEnemies } from './enemies.ts';
 
 /** How `--dump` draws a frame: the frame, and beside it the pilot's classes, its remembered trail and its aim. */
 interface DumpStyle {
@@ -552,11 +553,6 @@ function median(numbers: readonly number[]): null | number {
   const sorted = [...numbers].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / MEDIAN_DIVISOR);
   return sorted.length % MEDIAN_DIVISOR ? sorted[middle] ?? null : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / MEDIAN_DIVISOR;
-}
-
-function parseEnemies(text: string): PageEnemySettings {
-  const [mode = 'original', vision] = text.split(':');
-  return { count: null, level: null, mode, vision: vision === 'blackbox' ? 'blackbox' : 'whitebox' };
 }
 
 async function play(browserToUse: Browser, job: Job): Promise<null | Outcome> {

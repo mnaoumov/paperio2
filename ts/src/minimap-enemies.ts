@@ -25,6 +25,8 @@ export type MinimapEnemiesContext = Pick<CanvasRenderingContext2D, 'arc' | 'begi
 /** What the minimap draws of an enemy: the parts of a unit it reads. */
 export interface MinimapEnemy {
   readonly base: MinimapEnemyBase;
+  /** Its other pieces of land, if any (see `land.ts`). */
+  readonly lands?: readonly MinimapEnemyBase[];
   readonly position: MinimapEnemyPosition;
   readonly skin: MinimapEnemySkin;
 }
@@ -70,10 +72,11 @@ export function drawMinimapEnemies(ctx: MinimapEnemiesContext, enemies: readonly
   ctx.save();
   ctx.globalAlpha = MINIMAP_ENEMY_TERRITORY_ALPHA;
   for (const enemy of enemies) {
-    const { path } = enemy.base.polygon;
-    if (path) {
-      ctx.fillStyle = enemy.skin.colors.main;
-      ctx.fill(path);
+    for (const { polygon: { path } } of [enemy.base, ...enemy.lands ?? []]) {
+      if (path) {
+        ctx.fillStyle = enemy.skin.colors.main;
+        ctx.fill(path);
+      }
     }
   }
   ctx.globalAlpha = 1;

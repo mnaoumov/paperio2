@@ -205,6 +205,7 @@ export interface PageDumpFrame {
 /** The reconstruction's enemy settings, as `setEnemySettings` takes them. */
 export interface PageEnemySettings {
   readonly count: null | number;
+  readonly land?: 'killer';
   readonly level: null | number;
   readonly mode: string;
   readonly vision: 'blackbox' | 'whitebox';
@@ -369,8 +370,12 @@ export interface PageUnit {
   readonly greed?: number;
   readonly in: unknown;
   readonly isPlayer?: boolean;
+  readonly lands?: readonly PageTerritory[];
+  readonly name?: string;
   readonly percent?: number;
   readonly position: PagePoint;
+  /** The area of all its land; the original has none. */
+  readonly square?: number;
   readonly track: PageTrail;
 }
 
@@ -419,6 +424,8 @@ export interface PaperIo2PageGame {
   /** The pointer the engine steers by, in view pixels; the enemy-mode tests steer through it. */
   readonly controller: PageController;
   readonly cycle: number;
+  /** How many frames have thrown. */
+  readonly frameErrors?: number;
   /** Called after every frame; the replay tests hash the canvas from one. */
   readonly frameObservers?: (() => void)[];
   kill(unit: PageUnit | undefined, killer: null | PageUnit | undefined, reason: number): void;

@@ -9,6 +9,7 @@
  */
 
 import type { Game } from '../engine.ts';
+import type { Territory } from '../entities/territory-trail.ts';
 import type { Unit } from '../entities/units.ts';
 import type { Point } from './plane.ts';
 
@@ -470,6 +471,7 @@ export class WhiteboxPilot {
   }
 
   /** The base's outline and area on the last update, for the loss stats only. */
+  private lastBase: null | Territory = null;
   private lastOutline: null | readonly Point[] = null;
   private lastPosition: null | Point = null;
   private lastSquare = 0;
@@ -856,15 +858,17 @@ export class WhiteboxPilot {
    */
   private measureLoss(situation: Situation): void {
     const { game, outline, player } = situation;
-    const square = player.base.square;
-    const before = this.lastOutline;
+    const { square } = player.base;
+    // Walking onto another piece of its own land changes the base without losing any of it.
+    const before = this.lastBase === player.base ? this.lastOutline : null;
+    this.lastBase = player.base;
     const dropped = before !== null && this.lastSquare - square >= game.square * LOSS_EVENT_SHARE;
     this.lastOutline = outline;
     this.lastSquare = square;
     if (!dropped) {
       return;
     }
-    const others = game.units.filter((unit) => unit !== player && !unit.death).map((unit) => unit.base.polygon.simplify.map(toPoint));
+    const others = game.units.filter((unit) => unit !== player && !unit.death).flatMap((unit) => unit.territories.map((land) => land.polygon.simplify.map(toPoint)));
     const loss = measureLoss(before, outline, others, LOSS_SAMPLE_SPACING);
     this.stats.lossEvents++;
     this.stats.lostPercent += loss.lost / game.square * PERCENT;

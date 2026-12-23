@@ -122,6 +122,8 @@ export class Unit {
   public jitter: number;
   public killer: null | Unit;
   public labels: Label[];
+  /** The unit's land beside its {@link base}: always empty unless a killed unit's land goes to its killer (see `land.ts`). */
+  public lands: readonly Territory[] = [];
   public lastSquare: number;
   public log: Vector[];
   public name: string;
@@ -145,6 +147,24 @@ export class Unit {
 
   public set skin(value: Skin) {
     this._skin = value;
+  }
+
+  /**
+   * The area of all its land.
+   *
+   * @returns The area.
+   */
+  public get square(): number {
+    return this.lands.reduce((sum: number, land: Territory) => sum + land.square, this.base.square);
+  }
+
+  /**
+   * All its land: its {@link base} first, then its {@link lands}.
+   *
+   * @returns The territories.
+   */
+  public get territories(): readonly Territory[] {
+    return this.lands.length === 0 ? [this.base] : [this.base, ...this.lands];
   }
 
   private _skin: null | Skin = null;
@@ -220,16 +240,19 @@ export class Unit {
     if (this.in !== this.base) {
       nearestDistanceSquared = Infinity;
       let nearestIndex = 0;
-      const {
+      let {
         simplify
       } = this.base.polygon;
-      simplify.forEach((point: Vector, index: number) => {
-        const distanceSquared = point.distance2(this.position);
-        if (distanceSquared < nearestDistanceSquared) {
-          nearestDistanceSquared = distanceSquared;
-          nearestPoint = point;
-          nearestIndex = index;
-        }
+      this.territories.forEach(({ polygon }: Territory) => {
+        polygon.simplify.forEach((point: Vector, index: number) => {
+          const distanceSquared = point.distance2(this.position);
+          if (distanceSquared < nearestDistanceSquared) {
+            nearestDistanceSquared = distanceSquared;
+            nearestPoint = point;
+            nearestIndex = index;
+            simplify = polygon.simplify;
+          }
+        });
       });
       const previousPoint = simplify[nearestIndex > 0 ? nearestIndex - 1 : simplify.length - 1];
       const nextPoint = simplify[nearestIndex < simplify.length - 1 ? nearestIndex + 1 : 0];

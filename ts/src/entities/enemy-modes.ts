@@ -2,7 +2,8 @@
  * @file
  *
  * The enemy modes: alternative state tables for the bots, built from the original `botStates` and never editing them,
- * plus a difficulty and a bot count that go through the config the engine already honours. Original puts every bot
+ * plus a difficulty and a bot count that go through the config the engine already honours, and the choice of who gets a
+ * killed unit's land (`land.ts`), which goes with any of the modes. Original puts every bot
  * back on `botStates` and `Game.enemies` back to `null`, so the engine runs exactly as the shipped one does.
  *
  * Crossing a trail kills the trail's OWNER, never the unit that crosses it (`Trail.handleIntersect`), and a capture
@@ -46,6 +47,8 @@ export type EnemyMode = 'avoid' | 'chase' | 'civil-war' | 'free-for-all' | 'grab
 export interface EnemySettings {
   /** How many bots, or `null` for the original 15. */
   readonly count: null | number;
+  /** Who gets a killed unit's land; left out for the original's, where it becomes empty. */
+  readonly land?: KilledLand;
   /** A fixed bot level from 0 (timid) to 1 (hardest), or `null` to ramp with the player's share as the original does. */
   readonly level: null | number;
   readonly mode: EnemyMode;
@@ -59,6 +62,9 @@ export interface EnemySettings {
  */
 export type EnemyVision = 'blackbox' | 'whitebox';
 
+/** A killed unit's land goes to its killer, bot or player. */
+export type KilledLand = 'killer';
+
 export const ENEMY_MODES: readonly EnemyMode[] = ['original', 'avoid', 'chase', 'suicidal', 'passive', 'grabbers', 'pack', 'free-for-all', 'civil-war', 'mixed'];
 export const ENEMY_VISIONS: readonly EnemyVision[] = ['whitebox', 'blackbox'];
 /** The modes the vision setting applies to. */
@@ -69,6 +75,8 @@ export const ENEMY_LEVELS: readonly (null | number)[] = [null, 0, 0.25, 0.5, 0.7
 /** The menu's bot counts; `null` is the original 15. */
 // eslint-disable-next-line no-magic-numbers -- the menu's bot counts are the data itself.
 export const ENEMY_COUNTS: readonly (null | number)[] = [null, 0, 5, 10, 20, 30];
+/** The menu's choices for a killed unit's land; `undefined` leaves it empty, as the original does. */
+export const KILLED_LANDS: readonly (KilledLand | undefined)[] = [undefined, 'killer'];
 export const DEFAULT_ENEMY_SETTINGS: EnemySettings = { count: null, level: null, mode: 'original', vision: 'whitebox' };
 
 /** Each config's `botLevel` and `botsCount` before the settings first touched them, which `null` settings restore. */
@@ -769,6 +777,7 @@ export function applyEnemySettings(game: Game, settings: EnemySettings): void {
   config.botLevel = settings.level ?? baseline.botLevel;
   config.botsCount = settings.count ?? baseline.botsCount;
   game.enemies = createHooks(game, settings);
+  game.killersTakeLand = settings.land === 'killer';
   for (const unit of game.units) {
     if (unit instanceof Bot && unit.fsm) {
       setTable(unit.fsm, settings.mode === 'mixed' ? drawMixedTable(game) : game.enemies?.tableFor(unit) ?? botStates);
@@ -821,8 +830,10 @@ export function parseEnemySettings(text: null | string): EnemySettings {
   const vision: unknown = Reflect.get(value, 'vision');
   const level: unknown = Reflect.get(value, 'level');
   const count: unknown = Reflect.get(value, 'count');
+  const land: unknown = Reflect.get(value, 'land');
   return {
     count: ENEMY_COUNTS.find((candidate) => candidate !== null && candidate === count) ?? null,
+    ...land === 'killer' ? { land } : {},
     level: ENEMY_LEVELS.find((candidate) => candidate !== null && candidate === level) ?? null,
     mode: ENEMY_MODES.find((candidate) => candidate === mode) ?? DEFAULT_ENEMY_SETTINGS.mode,
     vision: ENEMY_VISIONS.find((candidate) => candidate === vision) ?? DEFAULT_ENEMY_SETTINGS.vision

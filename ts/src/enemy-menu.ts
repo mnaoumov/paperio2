@@ -1,7 +1,7 @@
 /**
  * @file
  *
- * The page side of the enemy modes: the menu's Enemies, Vision, Difficulty and Bots switches, remembered in
+ * The page side of the enemy modes: the menu's Enemies, Vision, Difficulty, Bots and Killed land switches, remembered in
  * `localStorage` and handed to the game at once, so the menu's own bots already play the chosen mode.
  */
 
@@ -24,6 +24,7 @@ import {
   ENEMY_LEVELS,
   ENEMY_MODES,
   ENEMY_VISIONS,
+  KILLED_LANDS,
   parseEnemySettings,
   VISION_MODES
 } from './entities/enemy-modes.ts';
@@ -114,6 +115,13 @@ export function EnemyMenu({ state }: EnemyMenuProps): VNode<unknown> {
       `Bots: ${settings.count === null ? `${String(ORIGINAL_BOTS_COUNT)} (original)` : String(settings.count)}`,
       'How many bots play.',
       settings.count !== null
+    ),
+    button(
+      'killed-land',
+      'land',
+      `Killed land: ${settings.land === 'killer' ? 'To the killer' : 'Empty (original)'}`,
+      'What becomes of a killed unit\'s territory: it is left empty, as in the original, or it goes to whoever killed it, you or a bot.',
+      settings.land === 'killer'
     )
   );
 }
@@ -157,7 +165,9 @@ export function useEnemySettings(api: GameApi | null): EnemyMenuState {
   }, [settings]);
 
   function cycle(key: keyof EnemySettings): void {
+    const land = key === 'land' ? nextOf(KILLED_LANDS, settings.land) : settings.land;
     const next: EnemySettings = {
+      ...land ? { land } : {},
       count: key === 'count' ? nextOf(ENEMY_COUNTS, settings.count) : settings.count,
       level: key === 'level' ? nextOf(ENEMY_LEVELS, settings.level) : settings.level,
       mode: key === 'mode' ? nextOf(ENEMY_MODES, settings.mode) : settings.mode,

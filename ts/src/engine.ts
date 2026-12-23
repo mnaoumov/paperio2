@@ -17,6 +17,7 @@ import type {
   Unit
 } from './entities/units.ts';
 import type { LanguageStrings } from './i18n.ts';
+import type { LandChange } from './land.ts';
 import type {
   Checkpoint,
   Practice
@@ -51,6 +52,12 @@ import {
   Vector
 } from './geometry/vector.ts';
 import { LANGUAGE_CODE_LENGTH } from './i18n.ts';
+import {
+  giveUpLand,
+  moveHome,
+  settleLand,
+  settlePosition
+} from './land.ts';
 import {
   Particle,
   spawnScoreParticles,
@@ -478,6 +485,11 @@ export const WIN_PERCENT_THRESHOLD = 0.9999;
 export const BOUNDS_SPAWN_CHANCE = 0.3;
 export const QUALITY_STEP = 0.1;
 export const QUALITY_QUANTIZATION_STEPS = 10;
+// Whether a shape is land beside its unit's base. A capture leaves that to `settleLand`.
+function isOtherLand(owner: null | ShapeOwner): boolean {
+  return owner instanceof Territory && owner !== owner.unit.base;
+}
+
 export interface BoundsCarrier {
   readonly bounds: Bounds;
 }
@@ -524,7 +536,11 @@ export class Game {
   public gameOverCallback: ((result: GameOverResult) => void) | null;
   public isTest: boolean;
   public keyboard?: null | Partial<PointerState>;
+  /** Whether a killed unit's land goes to its killer (see `land.ts`); the original leaves it empty. */
+  public killersTakeLand = false;
   public labels: TextParticle[];
+  /** Changes of land the current step has made, which `settleLand` empties right after it, so none outlives an update. */
+  public readonly landChanges: LandChange[] = [];
   public language: LanguageStrings;
   public last: number;
   public leaderboard: Leaderboard | null;
@@ -775,8 +791,7 @@ export class Game {
 
   public checkBaseCommits(): void {
     this.units.forEach((unit: Unit) => {
-      const polygon = unit.base.polygon;
-      polygon.segments.forEach((segment: Segment) => {
+      unit.territories.flatMap((land: Territory) => land.polygon.segments).forEach((segment: Segment) => {
         const {
           end,
           start
@@ -830,7 +845,7 @@ export class Game {
       let maxX = 0;
       let minY = Infinity;
       let maxY = 0;
-      player.base.polygon.segments.forEach((segment: Segment) => {
+      player.territories.flatMap((land: Territory) => land.polygon.segments).forEach((segment: Segment) => {
         const {
           x,
           y
@@ -857,10 +872,14 @@ export class Game {
         context.translate(canvasSize / HALF_DIVISOR / scale - vector.x, canvasSize / HALF_DIVISOR / scale - vector.y);
         context.translate(0, sizeUnit / scale);
         context.fillStyle = player.skin.colors.back;
-        context.fill(ensureNonNullable(player.base.polygon.path));
+        player.territories.forEach((land: Territory) => {
+          context.fill(ensureNonNullable(land.polygon.path));
+        });
         context.translate(0, sizeUnit * SCORE_PREVIEW_OUTLINE_OFFSET_FACTOR / scale);
         context.fillStyle = player.skin.pattern?.pattern ?? player.skin.colors.main;
-        context.fill(ensureNonNullable(player.base.polygon.path));
+        player.territories.forEach((land: Territory) => {
+          context.fill(ensureNonNullable(land.polygon.path));
+        });
         dataUrl = element.toDataURL('image/png');
       }
       const result: GameOverResult = {
@@ -1102,13 +1121,15 @@ export class Game {
       return;
     }
     for (const unit of this.units) {
-      if (unit.base.polygon.inside(vector)) {
+      if (unit.territories.some((land: Territory) => land.polygon.inside(vector))) {
         return;
       }
       if (
-        unit.base.polygon.simplify.some((vertex: Vector) => {
-          return vector.distance2(vertex) < minDistanceSquared;
-        })
+        unit.territories.some((land: Territory) =>
+          land.polygon.simplify.some((vertex: Vector) => {
+            return vector.distance2(vertex) < minDistanceSquared;
+          })
+        )
       ) {
         return;
       }
@@ -1121,6 +1142,19 @@ export class Game {
       }
     }
     return vector;
+  }
+
+  /**
+   * A unit that is out has come onto a piece of its own land other than the one it left: it is home there.
+   *
+   * @param unit - The unit, whose trail ends on the piece's outline.
+   * @param land - The piece.
+   */
+  public handleOtherLand(unit: Unit, land: Territory): void {
+    if (unit.track.polyline.end) {
+      this.landChanges.push({ kind: 'join', trail: unit.track.polyline.points(), unit });
+    }
+    moveHome(unit, land);
   }
 
   public handleReturn(unit: Unit): boolean | undefined {
@@ -1170,13 +1204,16 @@ export class Game {
         }
       }
     });
+    if (this.units.some((otherUnit: Unit) => otherUnit.lands.length > 0)) {
+      this.landChanges.push({ kind: 'capture', outline: polygon3.points(), unit });
+    }
     let list5: ShapeOwnerIntersection[] = [];
     const segments = unit.track.polyline.segments;
     const length = segments.length;
     const list6: TerritoryVictim[] = [];
     for (let i2 = 0; i2 <= length; i2++) {
       const point = i2 === length ? ensureNonNullable(segments[i2 - 1]).end : ensureNonNullable(segments[i2]).start;
-      const crossingSegments = point.segments.filter((segment: Segment) => ensureNonNullable(segment.shape).owner !== unit.track && ensureNonNullable(segment.shape).owner !== unit.base && segment.start === point);
+      const crossingSegments = point.segments.filter((segment: Segment) => ensureNonNullable(segment.shape).owner !== unit.track && ensureNonNullable(segment.shape).owner !== unit.base && !isOtherLand(ensureNonNullable(segment.shape).owner) && segment.start === point);
       if (crossingSegments.length) {
         let list7: ShapeOwnerIntersection[] = crossingSegments.map((segment: Segment) => ({
           index: i2,
@@ -1288,7 +1325,7 @@ export class Game {
         unit3.in = unit.base;
       }
     });
-    const increment = (unit.base.square - unit.lastSquare) / this.square;
+    const increment = (unit.square - unit.lastSquare) / this.square;
     if (unit === this.player && increment > 0) {
       this.sounds?.onCapture(increment);
     }
@@ -1305,119 +1342,9 @@ export class Game {
 
   public handleUnitMovements(deltaMilliseconds?: number): void {
     this.units.slice().forEach((unit: Unit) => {
-      if (unit.death) {
-        return;
-      }
-      const list4 = this.getMovement(ensureNonNullable(deltaMilliseconds), unit);
-      if (unit === this.player && !this.player.moveTo && unit.in === null && Math.random() < PLAYER_AUTO_RETURN_CHANCE) {
-        unit.in = unit.base;
-      }
-      while (list4.length) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unit.death may be set to true by kill() via handleIntersect in a prior loop iteration; TS control-flow narrowing from the top-of-function guard is stale.
-        if (unit.death) {
-          return;
-        }
-        const segment = ensureNonNullable(list4.shift());
-        const list5: Intersection[] = this.space.intersections(segment);
-        const list6: IntersectionGroup[] = [];
-        list5.forEach((intersection: Intersection) => {
-          const groupIndex = list6.findIndex((group: IntersectionGroup) => group.point.equal(intersection.point));
-          if (groupIndex === -1) {
-            list6.push({
-              intersections: [intersection],
-              point: intersection.point
-            });
-          } else {
-            const group = ensureNonNullable(list6[groupIndex]);
-            if (intersection.point !== group.point) {
-              if (intersection.point.cell) {
-                if (group.point.cell) {
-                  throw new Error('Бывает ли такое?');
-                } else {
-                  group.point = intersection.point;
-                }
-              } else {
-                intersection.point = group.point;
-              }
-            }
-            group.intersections.push(intersection);
-          }
-        });
-        list5.forEach((intersection: Intersection) => {
-          intersection.distance = segment.start.distance2(intersection.point);
-        });
-        list5.sort((intersectionA: Intersection, intersectionB: Intersection) => intersectionA.distance - intersectionB.distance);
-        const list7: Intersection[][] = [];
-        let list8: Intersection[] | null = null;
-        let lastDistance = -1;
-        list5.forEach((intersection: Intersection) => {
-          if (!isNearlyEqual(intersection.distance, lastDistance)) {
-            list8 = [];
-            lastDistance = intersection.distance;
-            list7.push(list8);
-          }
-          ensureNonNullable(list8).push(intersection);
-        });
-        list7.forEach((list9: Intersection[]) => {
-          const list10: Shape[] = [];
-          list9.forEach((intersection: Intersection) => {
-            const {
-              shape
-            } = intersection.segment;
-            if (shape && !list10.includes(shape)) {
-              list10.push(shape);
-            }
-          });
-          while (list10.length) {
-            const inShapeIndex = list10.findIndex((shape: Shape) => shape.owner === unit.in);
-            if (inShapeIndex > 0) {
-              const firstShape = ensureNonNullable(list10[0]);
-              list10[0] = ensureNonNullable(list10[inShapeIndex]);
-              list10[inShapeIndex] = firstShape;
-            }
-            const trackShapeIndex = list10.findIndex((shape: Shape) => ensureNonNullable(shape.owner).isTrack);
-            if (trackShapeIndex > 0) {
-              const firstShape2 = ensureNonNullable(list10[0]);
-              list10[0] = ensureNonNullable(list10[trackShapeIndex]);
-              list10[trackShapeIndex] = firstShape2;
-            }
-            const shape = ensureNonNullable(list10.shift());
-            const list11: Intersection[] = [];
-            list9.forEach((intersection: Intersection) => {
-              if (intersection.segment.shape === shape) {
-                list11.push(intersection);
-              }
-            });
-            while (!unit.death && list11.length) {
-              list11.sort((intersectionA: Intersection, intersectionB: Intersection) => {
-                if (unit.in) {
-                  return intersectionB.zn - intersectionA.zn;
-                }
-                return intersectionA.zn - intersectionB.zn;
-              });
-              const intersection = ensureNonNullable(list11.shift());
-              if (intersection.segment.shape && !ensureNonNullable(shape.owner).unit.death) {
-                ensureNonNullable(shape.owner).handleIntersect(intersection, unit, segment);
-              }
-            }
-          }
-        });
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unit.death may be set to true by kill() via handleIntersect above; TS control-flow narrowing from the top-of-function guard is stale.
-        if (unit.death) {
-          return;
-        }
-        const {
-          end
-        } = segment;
-        if (unit.in !== unit.base) {
-          unit.track.add(end);
-        }
-        unit.position = end;
-        if (this.visible && !list4.length && unit.in && unit.in !== unit.base) {
-          const particle = Particle.nom(unit, segment, this.config.trackWidth);
-          this.particles.push(particle);
-        }
-      }
+      this.moveUnit(unit, deltaMilliseconds);
+      settleLand(this);
+      settlePosition(this, unit);
     });
   }
 
@@ -1439,16 +1366,18 @@ export class Game {
     unit.death = true;
     this.skinManager.release(unit.skin);
     this.units.forEach((otherUnit: Unit) => {
-      if (otherUnit !== unit && otherUnit.in === unit.base) {
+      if (otherUnit !== unit && otherUnit.in?.unit === unit) {
         otherUnit.in = null;
       }
     });
     if (reason !== KILL_REASON_SYSTEM) {
       spawnScoreParticles(unit, null, unit.track.polyline.segments);
-      spawnScoreParticles(unit, null, unit.base.polygon.segments);
+      unit.territories.forEach((land: Territory) => {
+        spawnScoreParticles(unit, null, land.polygon.segments);
+      });
     }
     unit.track.remove();
-    unit.base.remove();
+    giveUpLand(unit, unit2);
     const index = this.units.findIndex((candidate: Unit) => candidate === unit);
     this.units.splice(index, 1);
     unit.killer = unit2 ?? null;
@@ -1827,7 +1756,7 @@ export class Game {
     const playerSkin = this.skinManager.getPlayerSkin(skinName);
     player.setSkin(playerSkin);
     this.addPlayer(player);
-    this.scale = maxScale - Math.trunc(player.base.square / this.square * SCALE_QUANTIZATION_STEPS) / SCALE_QUANTIZATION_STEPS * (maxScale - minScale);
+    this.scale = maxScale - Math.trunc(player.square / this.square * SCALE_QUANTIZATION_STEPS) / SCALE_QUANTIZATION_STEPS * (maxScale - minScale);
     this.startTime = this.clock.now();
   }
 
@@ -1931,10 +1860,10 @@ export class Game {
     this.timings.aiEndTime = now();
     this.handleUnitMovements(deltaMilliseconds);
     this.units.forEach((unit: Unit) => {
-      unit.lastSquare = unit.base.square;
+      unit.lastSquare = unit.square;
     });
     this.units.forEach((unit: Unit) => {
-      const percent = unit.base.square / this.square;
+      const percent = unit.square / this.square;
       unit.percent = percent;
       unit.bestPercent = Math.max(unit.bestPercent, percent);
       unit.scale = lerp(maxScale, minScale, easeOutCubic(Math.trunc(percent * SCALE_QUANTIZATION_STEPS) / SCALE_QUANTIZATION_STEPS));
@@ -2159,6 +2088,122 @@ export class Game {
       this.pausedByHiddenTab = false;
       if (!this.player) {
         this.resume();
+      }
+    }
+  }
+
+  private moveUnit(unit: Unit, deltaMilliseconds?: number): void {
+    if (unit.death) {
+      return;
+    }
+    const list4 = this.getMovement(ensureNonNullable(deltaMilliseconds), unit);
+    if (unit === this.player && !this.player.moveTo && unit.in === null && Math.random() < PLAYER_AUTO_RETURN_CHANCE) {
+      unit.in = unit.base;
+    }
+    while (list4.length) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unit.death may be set to true by kill() via handleIntersect in a prior loop iteration; TS control-flow narrowing from the top-of-function guard is stale.
+      if (unit.death) {
+        return;
+      }
+      const segment = ensureNonNullable(list4.shift());
+      const list5: Intersection[] = this.space.intersections(segment);
+      const list6: IntersectionGroup[] = [];
+      list5.forEach((intersection: Intersection) => {
+        const groupIndex = list6.findIndex((group: IntersectionGroup) => group.point.equal(intersection.point));
+        if (groupIndex === -1) {
+          list6.push({
+            intersections: [intersection],
+            point: intersection.point
+          });
+        } else {
+          const group = ensureNonNullable(list6[groupIndex]);
+          if (intersection.point !== group.point) {
+            if (intersection.point.cell) {
+              if (group.point.cell) {
+                throw new Error('Бывает ли такое?');
+              } else {
+                group.point = intersection.point;
+              }
+            } else {
+              intersection.point = group.point;
+            }
+          }
+          group.intersections.push(intersection);
+        }
+      });
+      list5.forEach((intersection: Intersection) => {
+        intersection.distance = segment.start.distance2(intersection.point);
+      });
+      list5.sort((intersectionA: Intersection, intersectionB: Intersection) => intersectionA.distance - intersectionB.distance);
+      const list7: Intersection[][] = [];
+      let list8: Intersection[] | null = null;
+      let lastDistance = -1;
+      list5.forEach((intersection: Intersection) => {
+        if (!isNearlyEqual(intersection.distance, lastDistance)) {
+          list8 = [];
+          lastDistance = intersection.distance;
+          list7.push(list8);
+        }
+        ensureNonNullable(list8).push(intersection);
+      });
+      list7.forEach((list9: Intersection[]) => {
+        const list10: Shape[] = [];
+        list9.forEach((intersection: Intersection) => {
+          const {
+            shape
+          } = intersection.segment;
+          if (shape && !list10.includes(shape)) {
+            list10.push(shape);
+          }
+        });
+        while (list10.length) {
+          const inShapeIndex = list10.findIndex((shape: Shape) => shape.owner === unit.in);
+          if (inShapeIndex > 0) {
+            const firstShape = ensureNonNullable(list10[0]);
+            list10[0] = ensureNonNullable(list10[inShapeIndex]);
+            list10[inShapeIndex] = firstShape;
+          }
+          const trackShapeIndex = list10.findIndex((shape: Shape) => ensureNonNullable(shape.owner).isTrack);
+          if (trackShapeIndex > 0) {
+            const firstShape2 = ensureNonNullable(list10[0]);
+            list10[0] = ensureNonNullable(list10[trackShapeIndex]);
+            list10[trackShapeIndex] = firstShape2;
+          }
+          const shape = ensureNonNullable(list10.shift());
+          const list11: Intersection[] = [];
+          list9.forEach((intersection: Intersection) => {
+            if (intersection.segment.shape === shape) {
+              list11.push(intersection);
+            }
+          });
+          while (!unit.death && list11.length) {
+            list11.sort((intersectionA: Intersection, intersectionB: Intersection) => {
+              if (unit.in) {
+                return intersectionB.zn - intersectionA.zn;
+              }
+              return intersectionA.zn - intersectionB.zn;
+            });
+            const intersection = ensureNonNullable(list11.shift());
+            if (intersection.segment.shape && !ensureNonNullable(shape.owner).unit.death) {
+              ensureNonNullable(shape.owner).handleIntersect(intersection, unit, segment);
+            }
+          }
+        }
+      });
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- unit.death may be set to true by kill() via handleIntersect above; TS control-flow narrowing from the top-of-function guard is stale.
+      if (unit.death) {
+        return;
+      }
+      const {
+        end
+      } = segment;
+      if (unit.in !== unit.base) {
+        unit.track.add(end);
+      }
+      unit.position = end;
+      if (this.visible && !list4.length && unit.in && unit.in !== unit.base) {
+        const particle = Particle.nom(unit, segment, this.config.trackWidth);
+        this.particles.push(particle);
       }
     }
   }
