@@ -278,6 +278,22 @@ export interface PageReplayRecorder {
   text(): Promise<null | string>;
 }
 
+/** A replay opened to step and seek (`src/replay/session.ts`), which the replay player's test drives. */
+export interface PageReplaySession {
+  close(): void;
+  readonly elapsed: readonly number[];
+  readonly frame: number;
+  readonly game: PaperIo2PageGame;
+  readonly length: number;
+  runTowards(budgetMilliseconds: number): boolean;
+  seekTo(frame: number): void;
+}
+
+/** How the replay player's test opens a log. */
+export interface PageReplaySessionOptions {
+  readonly isSeekable?: boolean;
+}
+
 export interface PageSegment {
   readonly start: PagePoint;
 }
@@ -342,6 +358,7 @@ export interface PageTerritory {
 
 /** A unit's trail, as its simplified polyline. */
 export interface PageTrail {
+  readonly length: number;
   readonly simplyline: readonly PagePlainPoint[];
 }
 
@@ -381,6 +398,8 @@ export interface PaperIo2PageApi {
   readonly decodeSnapshot?: (payload: string) => Promise<unknown>;
   readonly encodeSnapshot?: (snapshot: unknown) => Promise<string>;
   readonly game: PaperIo2PageGame;
+  /** Opens a replay log to step and seek; the original has none. */
+  readonly openReplay?: (text: string, options?: PageReplaySessionOptions) => Promise<PageReplaySession>;
   /** Plays a replay log back in a game of its own; the original has none. */
   readonly replay?: (text: string, options?: PageReplayOptions) => Promise<PageReplayOutcome>;
   /** The current run's replay log, while one records. */

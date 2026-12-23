@@ -4,7 +4,9 @@
  * The replay log's full-game proof: a demo pilot plays one game to its end (or to `--max-minutes`) with the replay
  * log recording, every frame's canvas pixels are hashed as it is drawn, and then the log alone is played back and
  * every replayed frame's pixels are hashed and compared. Prints the frames that differ (with how many pixels), and the
- * log's size per minute of game time against the in-game recorder's video.
+ * log's size per minute of game time against the in-game recorder's video. Then it opens the log as the replay player
+ * does, plays it to the end without drawing and goes back to frames all over the run, timing each seek and comparing
+ * the pixels it arrives at.
  *
  * Run from `ts/`: `npm run benchmark:replay-proof -- --seed 65 --max-minutes 15`. Frames alternate in length
  * (`--steady` makes every frame 1/60 s), so long frames split into updates whose lengths draw `Math.random`, as in a
@@ -15,6 +17,7 @@
 import { parseArgs } from 'node:util';
 
 import type { Scenario } from '../differential/harness.ts';
+import type { PageReplaySession } from '../differential/page-instrumentation.ts';
 
 import {
   launchBrowser,
@@ -46,6 +49,11 @@ const MILLISECONDS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
 /** How many differing frames the report names. */
 const LISTED_DIFFERENCES = 20;
+/** How many undrawn frames one page call plays, well inside puppeteer's page-call timeout. */
+const SEEK_CHUNK_FRAMES = 1800;
+/** Where the timed seeks go, as shares of the run, in this order. */
+const SEEK_SHARES: readonly number[] = [0.5, 0.95, 0.3, 0.77, 0.12, 0.61, 0.88, 0.04, 0.43, 0.99];
+const BYTES_PER_MEGABYTE = 1024 * 1024;
 /** How many of the first live frames are kept whole, so a difference there can be counted in pixels. */
 const KEPT_FRAMES = 2;
 
@@ -79,6 +87,13 @@ interface ProofStatus {
   error: null | string;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Mutable: written by replay-proof.ts (the page's run).
   result: null | ProofResult;
+}
+
+/** A seek the proof timed. */
+interface SeekRecord {
+  readonly frame: number;
+  readonly matches: boolean;
+  readonly milliseconds: number;
 }
 
 const seed = Number(values.seed);
@@ -144,6 +159,41 @@ try {
     mode,
     KEPT_FRAMES
   );
+  async function readHeap(): Promise<number> {
+    const client = await page.createCDPSession();
+    await client.send('HeapProfiler.collectGarbage');
+    const { usedSize } = await client.send('Runtime.getHeapUsage');
+    await client.detach();
+    return usedSize;
+  }
+
+  /**
+   * Sends the open replay to a frame. The page reads a virtual clock, so it is timed here.
+   *
+   * @param frame - The frame.
+   * @returns How long it took, and whether it has the live run's pixels.
+   */
+  async function seek(frame: number): Promise<SeekRecord> {
+    const started = performance.now();
+    await page.evaluate((target: number) => {
+      const session = Reflect.get(window, '__session') as PageReplaySession;
+      session.seekTo(target);
+      session.runTowards(Infinity);
+    }, frame);
+    const milliseconds = performance.now() - started;
+    const matches = await page.evaluate((target: number) => {
+      const { game: { view } } = Reflect.get(window, '__session') as PageReplaySession;
+      const pixels = view.getContext('2d')?.getImageData(0, 0, view.width, view.height);
+      let hash = 2166136261;
+      for (const pixel of new Uint32Array(pixels?.data.buffer ?? new ArrayBuffer(0))) {
+        // eslint-disable-next-line no-bitwise -- FNV-1a over the pixels.
+        hash = Math.imul(hash ^ pixel, 16777619) >>> 0;
+      }
+      return `${String(view.width)}x${String(view.height)}:${String(hash)}` === (Reflect.get(window, '__liveHashes') as string[])[target];
+    }, frame);
+    return { frame, matches, milliseconds };
+  }
+
   let played = 0;
   let deadAt: null | number = null;
   while (played < maxFrames && (deadAt === null || played < deadAt + AFTER_DEATH_FRAMES)) {
@@ -256,6 +306,39 @@ try {
       `replay took ${(replayMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1)} s for ${(result.minutes * SECONDS_PER_MINUTE).toFixed(0)} s of play`
     ].join('\n')
   }\n`);
+  const heapBefore = await readHeap();
+  await page.evaluate(async () => {
+    const session = await window.paperio2api.openReplay?.(await window.paperio2api.replayRecorder?.text() ?? '', { isSeekable: true });
+    Reflect.set(window, '__session', session);
+  });
+  const last = result.logFrames - 1;
+  let undrawnMilliseconds = 0;
+  for (let frame = Math.min(SEEK_CHUNK_FRAMES, last);; frame = Math.min(frame + SEEK_CHUNK_FRAMES, last)) {
+    undrawnMilliseconds += (await seek(frame)).milliseconds;
+    if (frame === last) {
+      break;
+    }
+  }
+  const heapAfter = await readHeap();
+  const seeks: SeekRecord[] = [];
+  for (const share of SEEK_SHARES) {
+    seeks.push(await seek(Math.round(last * share)));
+  }
+  const back = await seek(Math.round(last * 0.99) - 1);
+  const secondBack = await seek(Math.round(last * 0.99) - 2);
+  const times = seeks.map(({ milliseconds }) => milliseconds).sort((a, b) => a - b);
+  const wrongSeeks = [...seeks, back, secondBack].filter(({ matches }) => !matches);
+  process.stdout.write(`${
+    [
+      `undrawn: ${(undrawnMilliseconds / MILLISECONDS_PER_SECOND).toFixed(1)} s to the end, ${(undrawnMilliseconds / result.logFrames).toFixed(2)} ms a frame; the kept states and the log hold ${((heapAfter - heapBefore) / BYTES_PER_MEGABYTE).toFixed(0)} MB of heap`,
+      `${String(seeks.length)} seeks: median ${((times[Math.trunc(times.length / 2)] ?? 0) / MILLISECONDS_PER_SECOND).toFixed(2)} s, longest ${((times.at(-1) ?? 0) / MILLISECONDS_PER_SECOND).toFixed(2)} s; one frame back ${back.milliseconds.toFixed(0)} ms, then ${secondBack.milliseconds.toFixed(0)} ms`,
+      `seeks whose pixels differ: ${String(wrongSeeks.length)}${wrongSeeks.length > 0 ? `: ${wrongSeeks.map(({ frame }) => String(frame)).join(', ')}` : ''}`
+    ].join('\n')
+  }\n`);
+  if (wrongSeeks.length > 0) {
+    process.exitCode = 1;
+  }
+
   // The live canvas's first recorded frame can differ by antialiasing alone (AGENTS.md, Replay logs); any later frame fails.
   const laterDifferences = result.differingFrames - (result.differences.some(({ frame }) => frame === 0) ? 1 : 0);
   if (laterDifferences > 0 || result.logFrames !== result.liveFrames) {

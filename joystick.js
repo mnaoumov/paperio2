@@ -56,7 +56,7 @@
     const MOBILE_MAX_WIDTH_PX = 820;
 
     // Selectors for menu / HUD controls that should not start the joystick.
-    const NON_GAME_TARGET_SELECTOR = 'button, input, a, select, textarea, .uibox, #about, #lng';
+    const NON_GAME_TARGET_SELECTOR = 'button, input, a, select, textarea, .uibox, #about, #lng, #replay-viewer';
 
     // Where the show/hide choice is remembered, and its two stored values.
     const STORAGE_KEY = 'paperio2.joystick';

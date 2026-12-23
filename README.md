@@ -490,7 +490,8 @@ A log is a text file, `paperio2-<yyyy-mm-dd-hhmm>.jsonl`, named by the start
 time in the time zone your browser reports, with one JSON object per line:
 
 - a `header`: the build and commit, the enemy settings, who started the run
-  (`human`, `whitebox` or `blackbox`), the seed, the window size, the start
+  (`human`, `whitebox` or `blackbox`), the replay and moment it was played on
+  from, if any (`branch`), the seed, the window size, the start
   time in UTC (`startedAt`) and the time zone the browser reported with its
   offset from UTC (`timeZone`, `utcOffsetMinutes`);
 - a `sample` every 250 ms of game time: your share of the arena (`pct`), your
@@ -525,6 +526,9 @@ you steered, and the window size when it changed. A replay played from it draws
 exactly the pixels the run drew, so the log is the run, and a video can be
 made from it at any time afterwards.
 
+- **Watch** on a run's row opens it in the **replay player**, below.
+  **Watch a game log**, under the runs, does the same for a `.replay.jsonl`
+  file from anywhere.
 - **Replay** on a run's row downloads it, as
   `paperio2-<yyyy-mm-dd-hhmm>.replay.jsonl`.
 - **Render** turns it into a video with the **Recordings** panel's size, frame
@@ -548,6 +552,27 @@ A log is about 0.7-0.9 MB a minute gzipped, against about 9.3 MB a minute for a
 runs worth watching. A replay is exact only in the build that recorded it,
 because another build can draw differently or play the same input another way;
 an older log is refused with a message rather than played wrong.
+
+#### The replay player
+
+The player shows a replay on the whole page, like a video, without sound:
+
+- drag the bar to any moment, or press `←` / `→` for 5 seconds back or
+  forward. The game is played again up to there without drawing it, so the
+  moment is exact, not the nearest picture;
+- `Space`, a click on the picture or the button plays and pauses, the speeds
+  go from 0.25x to 8x, and `-1` / `+1` (`,` / `.`) step one frame. A
+  computer that cannot keep up with a speed plays slower rather than skip;
+- `Esc` or **Close** goes back to the menu, whose game waited meanwhile.
+
+**Play from here** hands you the game at the moment on screen. It opens paused,
+so press `P`, `Esc` or tap when you are ready, and from then on you steer
+and the bots meet new luck. The button is off while you are dead at that
+moment. The game you go on with is a practice run: it takes checkpoints, a
+death puts you back at the latest one, and it never sets a best score. It is a
+run of its own in the list, with its own stats and replay logs, its row says
+which replay it came from and at what time, and you can watch it or play on
+from it in turn.
 
 ## Install it as an app on a Mac
 
@@ -657,6 +682,9 @@ back to the original `app2.js` and says so in the browser console. Add
 - Stats logs in the `ts/` reconstruction (`ts/src/stats/`): every run's area
   over time, events and frame times as downloadable JSONL, in the same format
   the autopilot benchmark writes. It only reads the game.
+- Replay logs and a replay player in the `ts/` reconstruction
+  (`ts/src/replay/`): every run can be watched again like a video, sent to any
+  moment, played on from there by hand, or rendered as an `.mp4`.
 - The wall holds in the `ts/` reconstruction. In the original, a rare hit on
   the wall could leave the player a hair outside it, for example running
   straight into one of its corners. From there every move away from the arena

@@ -13,6 +13,7 @@ import {
 
 import type { AutopilotMode } from '../autopilot/driver.ts';
 import type { GameApi } from '../game-api.ts';
+import type { RunBranch } from '../runs/branch.ts';
 import type { StatsGameRecord } from './store.ts';
 
 import { noop } from '../shared/noop.ts';
@@ -42,9 +43,10 @@ const MILLISECONDS_PER_SECOND = 1000;
  * @param route - The current route.
  * @param autopilotMode - The menu's demo mode, which says who starts a run.
  * @param runId - The current run's id (`runs/run-id.ts`), which the log is stored under.
+ * @param branch - The replay moment the current run was taken over from, or `null`.
  * @returns The logs' state.
  */
-export function useStatsLog(api: GameApi | null, route: string, autopilotMode: AutopilotMode, runId: null | string): StatsLogState {
+export function useStatsLog(api: GameApi | null, route: string, autopilotMode: AutopilotMode, runId: null | string, branch: null | RunBranch): StatsLogState {
   const pilot = autopilotMode === 'off' ? 'human' : autopilotMode;
   const [games, setGames] = useState<readonly StatsGameRecord[]>([]);
 
@@ -69,10 +71,10 @@ export function useStatsLog(api: GameApi | null, route: string, autopilotMode: A
     }
     const id = runId;
     const startedAt = Date.now();
-    const log = api.createStatsLog(pilot);
+    const log = api.createStatsLog(pilot, branch);
     let flushedAt = 0;
     function save(text: string, then: () => void = noop): void {
-      putStatsGame({ id, outcome: log.outcome, percent: log.percent, pilot, seconds: log.seconds, startedAt, text }).then(then, () => {
+      putStatsGame({ ...branch ? { branch } : {}, id, outcome: log.outcome, percent: log.percent, pilot, seconds: log.seconds, startedAt, text }).then(then, () => {
         // A full or blocked storage only means the log is not kept.
       });
     }
