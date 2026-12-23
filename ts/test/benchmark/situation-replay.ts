@@ -48,6 +48,7 @@ import {
   openVariant
 } from '../differential/harness.ts';
 import { buildBenchmark } from './build.ts';
+import { parseEnemies } from './enemies.ts';
 import { compareReplays } from './situation.ts';
 
 /** What a trial's step reports back. */
@@ -123,11 +124,6 @@ function isReplayResults(value: unknown): value is ReplayResults {
 function isSituation(value: unknown): value is Situation {
   return typeof value === 'object' && value !== null && 'payload' in value && typeof value.payload === 'string' && 'seed' in value && typeof value.seed === 'number' && 'kind' in value
     && (value.kind === 'death' || value.kind === 'control');
-}
-
-function parseEnemies(text: string): PageEnemySettings {
-  const [mode = 'original', vision] = text.split(':');
-  return { count: null, level: null, mode, vision: vision === 'blackbox' ? 'blackbox' : 'whitebox' };
 }
 
 function print(text: string): void {

@@ -748,6 +748,35 @@ user-facing contract.
   base, greed above the original's maximum, bots hunting bots, several tables at once). `npm run benchmark -- --enemies
   original,chase:blackbox,...` adds a row per enemy mode.
 
+## Killed land
+
+**The `ts/` reconstruction can hand a killed unit's land to its killer** (`ts/src/land.ts`, owner request 2026-12-22); the
+README's *Killed land* paragraph (in *Enemy modes*) is the user-facing contract. `EnemySettings.land` (`'killer'`, left out
+for the original's) sets `Game.killersTakeLand`, beside the enemy modes rather than one of them.
+
+- **A unit may own several territories.** `Unit.base` stays one simple outline: the piece the unit is on or last left, so
+  `unit.in === unit.base` still means "home" everywhere. The others are `Unit.lands`, empty unless the setting has been on.
+  **Code that means "all of a unit's land" reads `unit.territories` (or `unit.square`), never `unit.base`**: rendering, the
+  minimap, the percent, spawning, the exposure sound and the save's path check do.
+- **Changes are queued and settled after the unit's step.** `kill`, `handleReturn` and `handleOtherLand` only push onto
+  `Game.landChanges`; `handleUnitMovements` calls `settleLand` once `moveUnit` is through. Changing an outline inside
+  the step breaks it, because the engine still walks the crossings it collected. The queue is empty between frames, so a
+  snapshot does not carry it.
+- **Outlines are identity-keyed.** The engine finds a trail's start and its crossings on an outline by the `Vector` object,
+  so `geometry/regions.ts` (booleans on `clipper2-ts`, on a grid of 1e-4 units) gives back the input's own vectors for the
+  vertices it keeps. An outline that touches itself in a vertex cannot be held at all: such a union is refused and the
+  pieces stay apart. `Polygon.remove` twice on one segment removes another segment from its vertices, so never do it.
+- **A changed outline needs every trail over it traced again** (`retraceTrails`, `geometry/crossings.ts`), since the engine
+  records a crossing only while a unit makes it. The owner's own trail goes through `settleOwnTrail`: it closes if it has
+  come onto the new land, and otherwise starts where it last leaves the land.
+- **Off is the original**: nothing is queued, `lands` is always empty, and no draw call, vector or random draw is added, which
+  the differential suite checks. `rollout` refuses a game with the setting on.
+- **Proven by** `src/land.test.ts` (each case, with the outlines' invariants checked after every step) and
+  `test/differential/killed-land.integration.test.ts` (30 bots in a free-for-all for 80 s: every killer gains its victim's
+  land, a save with pieces round-trips, no frame throws). The benchmark's `--enemies <mode>+land` plays it.
+- **The engine's `Бывает ли такое?` throw in `moveUnit` is the original's own guard**, not this feature's: units steered at
+  random in a tight crowd reach it about as often with the setting off (14 of 40 fuzz seeds) as on (12 of 40).
+
 ## The wall
 
 **The original lets a unit leave the arena, and the `ts/` reconstruction does not** (owner report, 2026-11-11: the

@@ -163,6 +163,11 @@ too, but the test would still pass without them, so their restore is defensive r
 
 ## The replay player test
 
+`killed-land.integration.test.ts` plays 80 seconds of a crowded free-for-all with the **Killed land** setting on and off.
+On, every killer must gain its victim's land, a save taken while units hold land in several pieces must come back the
+same, and no frame may throw. Off, nobody may ever hold a second piece. `KILLED_LAND_SCREENSHOT_DIR=<dir>` saves each
+run's last frame.
+
 `replay-player.integration.test.ts` plays a run with every frame's pixels hashed, opens its replay log and sends it back
 and forth. Every frame it arrives at must hash as it did live, in a normal run (over a window resize and the death) and in
 a practice run longer than the first kept state's 600 frames, over its respawns. Then it goes through the page's own

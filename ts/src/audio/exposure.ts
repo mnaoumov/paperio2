@@ -13,6 +13,8 @@ import type {
 export interface ExposedEnemy {
   readonly base: ExposedTerritory;
   readonly death: boolean;
+  /** Its other pieces of land, if any (see `land.ts`). */
+  readonly lands?: readonly ExposedTerritory[];
 }
 
 export interface ExposedGame {
@@ -165,16 +167,17 @@ export function exposureOf(player: ExposedUnit): Exposure {
     if (unit.death || unit.base === player.base) {
       return false;
     }
-    const polygon = unit.base.polygon;
-    // Read fresh every frame: the engine reshapes a territory in place and lets `Polygon.bounds` go stale.
-    const polygonBox = boxOf(polygon.segments);
-    if (!polygonBox || !overlaps(trailBox, polygonBox)) {
-      return false;
-    }
-    return trail.some((segment: Segment) =>
-      overlaps(segmentBox(segment), polygonBox)
-      && (polygon.inside(segment.start) || polygon.inside(segment.end) || polygon.intersections(segment).length > 0)
-    );
+    return [unit.base, ...unit.lands ?? []].some(({ polygon }: ExposedTerritory) => {
+      // Read fresh every frame: the engine reshapes a territory in place and lets `Polygon.bounds` go stale.
+      const polygonBox = boxOf(polygon.segments);
+      if (!polygonBox || !overlaps(trailBox, polygonBox)) {
+        return false;
+      }
+      return trail.some((segment: Segment) =>
+        overlaps(segmentBox(segment), polygonBox)
+        && (polygon.inside(segment.start) || polygon.inside(segment.end) || polygon.intersections(segment).length > 0)
+      );
+    });
   });
   return touchesEnemy ? 'enemy' : 'open';
 }
