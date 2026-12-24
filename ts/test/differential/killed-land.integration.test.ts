@@ -144,14 +144,14 @@ async function play(browser: Browser, name: string, land: LandSettings): Promise
           if (deaths === deathsBefore && lost > 1) {
             emptied.push(`frame ${String(frame)}: ${String(lost)}`);
           }
-          for (const { expected, killer, name } of pending.splice(0)) {
+          for (const { expected, killer, name: label } of pending.splice(0)) {
             if (killer.death) {
               continue;
             }
             kills++;
             // A victim killed by a capture still counts the ground that capture has just taken, so the sum is a little high.
             if (areaOf(killer) < expected * 0.98) {
-              shortfalls.push(`frame ${String(frame)}: ${name}, ${String(killer.square)} of ${String(expected)}`);
+              shortfalls.push(`frame ${String(frame)}: ${label}, ${String(killer.square)} of ${String(expected)}`);
             }
           }
           const holders = game.units.filter((unit) => (unit.lands ?? []).length > 0).length;

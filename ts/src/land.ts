@@ -184,6 +184,31 @@ function findHeir(killer: Unit): null | Unit {
   return heir;
 }
 
+// Adds outlines to a unit's land, each merged with what it touches or as a piece of its own.
+function giveLand(game: Game, owner: Unit, outlines: readonly Outline[]): void {
+  const before = owner.square;
+  const changed = new Set<Territory>();
+  for (const outline of outlines) {
+    const merged = mergeLand(owner, outline, (hole) => !holdsAnother(game, owner, hole));
+    if (merged) {
+      changed.add(merged);
+      continue;
+    }
+    const pieces = subtractOutlines(outline, owner.territories.map(outlineOf).filter((other) => mayOverlap(other, outline)));
+    for (const piece of pieces) {
+      if (Math.abs(signedArea(piece)) < MIN_AREA || hasRepeatedVertex(piece)) {
+        continue;
+      }
+      const land = new Territory(owner, signedArea(piece) < 0 ? piece.toReversed() : [...piece]);
+      owner.lands = [...owner.lands, land];
+      changed.add(land);
+    }
+  }
+  retraceTrails(game, owner.territories.filter((land) => changed.has(land)));
+  settleOwnTrail(game, owner);
+  tellGain(game, owner, before);
+}
+
 // Whether a gap between pieces of land holds anything of another unit's: its head, its trail's start or its land.
 function holdsAnother(game: Game, owner: Unit, hole: Outline): boolean {
   if (Math.abs(signedArea(hole)) < MIN_AREA) {
@@ -393,31 +418,6 @@ function settleInheritance(game: Game, { killer, outlines }: InheritanceChange):
   if (owner) {
     giveLand(game, owner, outlines);
   }
-}
-
-// Adds outlines to a unit's land, each merged with what it touches or as a piece of its own.
-function giveLand(game: Game, owner: Unit, outlines: readonly Outline[]): void {
-  const before = owner.square;
-  const changed = new Set<Territory>();
-  for (const outline of outlines) {
-    const merged = mergeLand(owner, outline, (hole) => !holdsAnother(game, owner, hole));
-    if (merged) {
-      changed.add(merged);
-      continue;
-    }
-    const pieces = subtractOutlines(outline, owner.territories.map(outlineOf).filter((other) => mayOverlap(other, outline)));
-    for (const piece of pieces) {
-      if (Math.abs(signedArea(piece)) < MIN_AREA || hasRepeatedVertex(piece)) {
-        continue;
-      }
-      const land = new Territory(owner, signedArea(piece) < 0 ? piece.toReversed() : [...piece]);
-      owner.lands = [...owner.lands, land];
-      changed.add(land);
-    }
-  }
-  retraceTrails(game, owner.territories.filter((land) => changed.has(land)));
-  settleOwnTrail(game, owner);
-  tellGain(game, owner, before);
 }
 
 function settleJoin(game: Game, { trail, unit }: JoinChange): void {

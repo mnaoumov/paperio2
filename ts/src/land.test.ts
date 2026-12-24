@@ -489,6 +489,22 @@ describe('the part a capture cuts off', () => {
     expect(last.square).toBeCloseTo((killersTakeLand ? 3 : 1) * SQUARE);
   });
 
+  it('joins along a slanted border its vertices are rounded off', () => {
+    const SLOPE = 1 / 3;
+    const GRID_STEP = 1e-4;
+    /** A point just outside the slanted border, as near as the clipper's grid gets to it. */
+    function beside(y: number): Vector {
+      return new Vector(Math.ceil((1100 + (y - 1000) * SLOPE) / GRID_STEP) * GRID_STEP, y);
+    }
+    const cutter = new Unit(game, 'cutter', new Vector(1050, 1050), [new Vector(1000, 1000), new Vector(1100, 1000), new Vector(1100 + SIDE * SLOPE, 1100), new Vector(1000, 1100)]);
+    game.addUnit(cutter);
+    const before = cutter.square;
+    game.landChanges.push({ cutter, kind: 'cut-off', outlines: [[beside(1020), new Vector(1200, 1020), new Vector(1200, 1073), beside(1073)]] });
+    settle();
+    expect(cutter.lands).toHaveLength(0);
+    expect(cutter.square).toBeGreaterThan(before + 4000);
+  });
+
   it('stays a piece of its own when joining it would wall in another unit', () => {
     const cutter = addUnit('cutter', 1000, 1000);
     const walled = addUnit('walled', 1110, 1110, 40);
