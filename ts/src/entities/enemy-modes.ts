@@ -42,11 +42,16 @@ import {
 } from './bot-ai.ts';
 import { Bot } from './units.ts';
 
+/** The parts of a territory that a capture cuts off go to the unit that made the capture, bot or player. */
+export type CutOffLand = 'cutter';
+
 export type EnemyMode = 'avoid' | 'chase' | 'civil-war' | 'free-for-all' | 'grabbers' | 'mixed' | 'original' | 'pack' | 'passive' | 'suicidal';
 
 export interface EnemySettings {
   /** How many bots, or `null` for the original 15. */
   readonly count: null | number;
+  /** Who gets the parts a capture cuts off a territory; left out for the original's, where they become empty. */
+  readonly cutOff?: CutOffLand;
   /** Who gets a killed unit's land; left out for the original's, where it becomes empty. */
   readonly land?: KilledLand;
   /** A fixed bot level from 0 (timid) to 1 (hardest), or `null` to ramp with the player's share as the original does. */
@@ -77,6 +82,8 @@ export const ENEMY_LEVELS: readonly (null | number)[] = [null, 0, 0.25, 0.5, 0.7
 export const ENEMY_COUNTS: readonly (null | number)[] = [null, 0, 5, 10, 20, 30];
 /** The menu's choices for a killed unit's land; `undefined` leaves it empty, as the original does. */
 export const KILLED_LANDS: readonly (KilledLand | undefined)[] = [undefined, 'killer'];
+/** The menu's choices for land a capture cuts off; `undefined` leaves it empty, as the original does. */
+export const CUT_OFF_LANDS: readonly (CutOffLand | undefined)[] = [undefined, 'cutter'];
 export const DEFAULT_ENEMY_SETTINGS: EnemySettings = { count: null, level: null, mode: 'original', vision: 'whitebox' };
 
 /** Each config's `botLevel` and `botsCount` before the settings first touched them, which `null` settings restore. */
@@ -778,6 +785,7 @@ export function applyEnemySettings(game: Game, settings: EnemySettings): void {
   config.botsCount = settings.count ?? baseline.botsCount;
   game.enemies = createHooks(game, settings);
   game.killersTakeLand = settings.land === 'killer';
+  game.cuttersTakeLand = settings.cutOff === 'cutter';
   for (const unit of game.units) {
     if (unit instanceof Bot && unit.fsm) {
       setTable(unit.fsm, settings.mode === 'mixed' ? drawMixedTable(game) : game.enemies?.tableFor(unit) ?? botStates);
@@ -831,8 +839,10 @@ export function parseEnemySettings(text: null | string): EnemySettings {
   const level: unknown = Reflect.get(value, 'level');
   const count: unknown = Reflect.get(value, 'count');
   const land: unknown = Reflect.get(value, 'land');
+  const cutOff: unknown = Reflect.get(value, 'cutOff');
   return {
     count: ENEMY_COUNTS.find((candidate) => candidate !== null && candidate === count) ?? null,
+    ...cutOff === 'cutter' ? { cutOff } : {},
     ...land === 'killer' ? { land } : {},
     level: ENEMY_LEVELS.find((candidate) => candidate !== null && candidate === level) ?? null,
     mode: ENEMY_MODES.find((candidate) => candidate === mode) ?? DEFAULT_ENEMY_SETTINGS.mode,

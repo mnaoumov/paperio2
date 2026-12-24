@@ -205,6 +205,7 @@ export interface PageDumpFrame {
 /** The reconstruction's enemy settings, as `setEnemySettings` takes them. */
 export interface PageEnemySettings {
   readonly count: null | number;
+  readonly cutOff?: 'cutter';
   readonly land?: 'killer';
   readonly level: null | number;
   readonly mode: string;

@@ -1,8 +1,8 @@
 /**
  * @file
  *
- * The page side of the enemy modes: the menu's Enemies, Vision, Difficulty, Bots and Killed land switches, remembered in
- * `localStorage` and handed to the game at once, so the menu's own bots already play the chosen mode.
+ * The page side of the enemy modes: the menu's Enemies, Vision, Difficulty, Bots, Killed land and Cut-off land switches,
+ * remembered in `localStorage` and handed to the game at once, so the menu's own bots already play the chosen mode.
  */
 
 import type { VNode } from 'preact';
@@ -20,6 +20,7 @@ import type {
 import type { GameApi } from './game-api.ts';
 
 import {
+  CUT_OFF_LANDS,
   ENEMY_COUNTS,
   ENEMY_LEVELS,
   ENEMY_MODES,
@@ -123,6 +124,13 @@ export function EnemyMenu({ state }: EnemyMenuProps): VNode<unknown> {
       `Killed land: ${settings.land === 'killer' ? 'To the killer' : 'Empty (original)'}`,
       'What becomes of a killed unit\'s territory: it is left empty, as in the original, or it goes to whoever killed it, you or a bot.',
       settings.land === 'killer'
+    ),
+    button(
+      'cut-off-land',
+      'cutOff',
+      `Cut-off land: ${settings.cutOff === 'cutter' ? 'To the cutter' : 'Empty (original)'}`,
+      'What becomes of the part a capture cuts off a territory: it is left empty, as in the original, or it goes to whoever made the cut, you or a bot.',
+      settings.cutOff === 'cutter'
     )
   );
 }
@@ -149,7 +157,9 @@ export function useEnemySettings(api: GameApi | null): EnemyMenuState {
 
   function cycle(key: keyof EnemySettings): void {
     const land = key === 'land' ? nextOf(KILLED_LANDS, settings.land) : settings.land;
+    const cutOff = key === 'cutOff' ? nextOf(CUT_OFF_LANDS, settings.cutOff) : settings.cutOff;
     const next: EnemySettings = {
+      ...cutOff ? { cutOff } : {},
       ...land ? { land } : {},
       count: key === 'count' ? nextOf(ENEMY_COUNTS, settings.count) : settings.count,
       level: key === 'level' ? nextOf(ENEMY_LEVELS, settings.level) : settings.level,

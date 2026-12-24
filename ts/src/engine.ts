@@ -519,6 +519,8 @@ export class Game {
   public config: Config;
   public controller: Controller;
   public currMetric: Metric | null;
+  /** Whether the parts of a territory that a capture cuts off go to the cutter (see `land.ts`); the original leaves them empty. */
+  public cuttersTakeLand = false;
   public cycle: number;
   public debug: boolean;
   public debugGraph: boolean;
@@ -1288,6 +1290,9 @@ export class Game {
               }
               owner.square -= polygon6.square();
               owner.polygon.calcPath();
+              if (this.cuttersTakeLand) {
+                this.landChanges.push({ cutter: unit, kind: 'cut-off', outlines: [polygon6.points()] });
+              }
               list6.push({
                 base: owner,
                 poly: polygon6

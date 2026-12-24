@@ -33,7 +33,7 @@ export async function rollout(game: Game, request: RolloutRequest, signal?: Abor
   }
   if (
     game.stopped || game.pendingGameOver || game.clock.pendingTimers > 0 || game.particles.length > 0
-    || game.enemies || holdsKilledLand(game) || game.practice || game.replaying || game.recording || game.citiesManager || game.isTest
+    || game.enemies || handsLandOver(game) || game.practice || game.replaying || game.recording || game.citiesManager || game.isTest
     || game.achievementsProfile.achievements.length > 0
   ) {
     throw new Error('Unsupported rollout starting state (timers, particles or extensions)');
@@ -60,9 +60,9 @@ export async function rollout(game: Game, request: RolloutRequest, signal?: Abor
   }
 }
 
-// The frame's game leaves a killed unit's land empty.
-function holdsKilledLand(game: Game): boolean {
-  return game.killersTakeLand || game.units.some((unit) => unit.lands.length > 0);
+// The frame's game leaves a killed unit's land and cut-off land empty.
+function handsLandOver(game: Game): boolean {
+  return game.killersTakeLand || game.cuttersTakeLand || game.units.some((unit) => unit.lands.length > 0);
 }
 
 function inRealm(transfer: RolloutTransfer, signal?: AbortSignal): Promise<RolloutResult> {
