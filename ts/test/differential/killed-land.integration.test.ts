@@ -6,8 +6,9 @@
  * held, a save taken while some unit holds land in several pieces must come back the same, and no frame may throw. With
  * it off, nobody ever holds a second piece.
  *
- * The "Cut-off land" setting in the same game: with it on, the land all units hold together must never shrink in a frame
- * in which nobody dies, because the parts a capture cuts off go to the cutter. With it off, cuts do leave land empty.
+ * The "Cut-off land" setting in the same game: with it on, no ground a unit held may be held by nobody after a frame in
+ * which nobody dies, because the parts a capture cuts off go to the cutter. With it off, cuts do leave ground empty. The
+ * check compares ground, sampled on a grid, and not the total area: the cutter's own capture hides a loss in the total.
  */
 
 import type { Browser } from 'puppeteer-core';
@@ -28,6 +29,7 @@ import {
 import type { Scenario } from './harness.ts';
 import type {
   PageEnemySettings,
+  PagePlainPoint,
   PageUnit
 } from './page-instrumentation.ts';
 
@@ -45,6 +47,8 @@ const BOOT_FRAMES = 120;
 const PLAY_FRAMES = 4800;
 const SEED = 5;
 const CROWDED_BOTS = 30;
+/** The distance between the points ground is sampled at, in world units. */
+const GROUND_STEP = 5;
 /** Set to a folder to keep a picture of the last frame of each run. */
 const SCREENSHOT_DIRECTORY = process.env['KILLED_LAND_SCREENSHOT_DIR'];
 
@@ -54,9 +58,11 @@ interface LandSettings {
 }
 
 interface LandStats {
-  /** The frames in which land became empty though nobody died. */
+  /** The frames in which ground became empty though nobody died. */
   readonly emptied: readonly string[];
   readonly frameErrors: number;
+  /** The frames compared: those in which some unit's land changed and nobody died. */
+  readonly groundChecks: number;
   /** Kills by a unit that outlived the step. */
   readonly kills: number;
   /** Units that held land in several pieces, summed over the frames. */
@@ -85,7 +91,7 @@ async function play(browser: Browser, name: string, land: LandSettings): Promise
   const settings: PageEnemySettings = { count: CROWDED_BOTS, ...land, level: 1, mode: 'free-for-all', vision: 'whitebox' };
   try {
     const stats = await page.evaluate(
-      async (bootFrames: number, frames: number, milliseconds: number, chosen: PageEnemySettings): Promise<LandStats> => {
+      async (bootFrames: number, frames: number, milliseconds: number, chosen: PageEnemySettings, groundStep: number): Promise<LandStats> => {
         for (let frame = 0; frame < bootFrames; frame++) {
           await window.__differential.step(milliseconds);
         }
@@ -119,6 +125,7 @@ async function play(browser: Browser, name: string, land: LandSettings): Promise
         }
         const emptied: string[] = [];
         let deaths = 0;
+        let groundChecks = 0;
         let kills = 0;
         let piecesFrames = 0;
         let saved: null | SavedLand = null;
@@ -129,6 +136,34 @@ async function play(browser: Browser, name: string, land: LandSettings): Promise
           api.restoreSnapshot?.(await api.decodeSnapshot?.(payload ?? ''));
           return { after: describeLand(), before };
         }
+        // Copied, because the engine reshapes an outline in place.
+        function outlinesOf(unit: PageUnit): PagePlainPoint[][] {
+          return [unit.base, ...unit.lands ?? []].map((piece) => piece.polygon.segments.map(({ start }) => ({ x: start.x, y: start.y })));
+        }
+        // The sample points an outline holds, as "row,column", found row by row from where its sides cross the row.
+        function groundOf(outlines: readonly (readonly PagePlainPoint[])[]): Set<string> {
+          const ground = new Set<string>();
+          for (const outline of outlines) {
+            const rows = new Map<number, number[]>();
+            for (const [index, start] of outline.entries()) {
+              const end = outline[(index + 1) % outline.length] ?? start;
+              const [low, high] = start.y < end.y ? [start, end] : [end, start];
+              for (let row = Math.ceil(low.y / groundStep); row * groundStep < high.y; row++) {
+                const x = low.x + (high.x - low.x) * (row * groundStep - low.y) / (high.y - low.y);
+                rows.set(row, [...rows.get(row) ?? [], x]);
+              }
+            }
+            for (const [row, unsorted] of rows) {
+              const crossings = unsorted.sort((left, right) => left - right);
+              for (let index = 0; index + 1 < crossings.length; index += 2) {
+                for (let column = Math.ceil((crossings[index] ?? 0) / groundStep); column * groundStep < (crossings[index + 1] ?? 0); column++) {
+                  ground.add(`${String(row)},${String(column)}`);
+                }
+              }
+            }
+          }
+          return ground;
+        }
         function areaOf(unit: PageUnit): number {
           return unit.square ?? 0;
         }
@@ -136,13 +171,19 @@ async function play(browser: Browser, name: string, land: LandSettings): Promise
           return game.player !== null && !game.player.death && !game.pendingGameOver;
         }
         for (let frame = 0; frame < frames; frame++) {
-          const held = game.units.reduce((sum, unit) => sum + areaOf(unit), 0);
+          const held = game.units.map((unit) => ({ area: areaOf(unit), outlines: outlinesOf(unit), unit }));
           const deathsBefore = deaths;
           await window.__differential.step(milliseconds);
-          const lost = held - game.units.reduce((sum, unit) => sum + areaOf(unit), 0);
-          // A capture's new vertices are rounded, which takes a fraction of a square unit.
-          if (deaths === deathsBefore && lost > 1) {
-            emptied.push(`frame ${String(frame)}: ${String(lost)}`);
+          const changed = held.filter(({ area, unit }) => areaOf(unit) !== area);
+          if (deaths === deathsBefore && changed.length > 0) {
+            groundChecks++;
+            const after = groundOf(game.units.flatMap(outlinesOf));
+            for (const { outlines, unit } of changed) {
+              const lost = [...groundOf(outlines)].filter((point) => !after.has(point));
+              if (lost.length > 0) {
+                emptied.push(`frame ${String(frame)}: ${unit.name ?? ''} lost ${String(lost.length)} points, the first at ${String(lost[0])}`);
+              }
+            }
           }
           for (const { expected, killer, name: label } of pending.splice(0)) {
             if (killer.death) {
@@ -160,12 +201,13 @@ async function play(browser: Browser, name: string, land: LandSettings): Promise
             saved = await saveAndLoad();
           }
         }
-        return { emptied, frameErrors: game.frameErrors ?? 0, kills, piecesFrames, saved, shortfalls };
+        return { emptied, frameErrors: game.frameErrors ?? 0, groundChecks, kills, piecesFrames, saved, shortfalls };
       },
       BOOT_FRAMES,
       PLAY_FRAMES,
       FRAME_MILLISECONDS,
-      settings
+      settings,
+      GROUND_STEP
     );
     if (SCREENSHOT_DIRECTORY !== undefined) {
       const picture = await page.evaluate(() => window.paperio2api.game.view.toDataURL('image/png'));
@@ -221,6 +263,7 @@ describe('killed land', () => {
   ])('leaves nothing a capture cuts off empty with the setting on (%s)', async (name, land) => {
     const stats = await play(requireBrowser(), name, land);
     expect(stats.emptied).toEqual([]);
+    expect(stats.groundChecks).toBeGreaterThan(10);
     expect(stats.kills).toBeGreaterThan(10);
     expect(stats.frameErrors).toBe(0);
   }, TIMEOUT_MILLISECONDS);

@@ -167,8 +167,9 @@ too, but the test would still pass without them, so their restore is defensive r
 On, every killer must gain its victim's land, a save taken while units hold land in several pieces must come back the
 same, and no frame may throw. Off, nobody may ever hold a second piece. `KILLED_LAND_SCREENSHOT_DIR=<dir>` saves each
 run's last frame. The same game is played with **Cut-off land** on, alone and with **Killed land**: in a frame in which
-nobody dies, the land all units hold together may never shrink, because whatever one loses another gets. With it off, the
-same check must find the parts the cuts leave empty.
+nobody dies, no ground a unit held before may be held by nobody after, because whatever one loses another gets. The
+ground is sampled on a grid of points: the total area proves nothing, since the cutter's own capture hides the loss. With
+the setting off, the same check must find the parts the cuts leave empty.
 
 ## The replay player test
 

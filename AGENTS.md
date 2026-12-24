@@ -801,9 +801,10 @@ land, and everything above holds for it too: with either setting on a unit may o
   to 1e-4, and without it on that outline the two do not join along a slanted border. The engine shares its own crossings
   already, so this shows only when separate pieces are cut: with both settings on it fired in 9 of 74 hand-overs of a
   random-walk fuzz and changed the merge in one. `land.test.ts` feeds such a part in directly.
-- **The invariant to test with**: with the setting on, the land all units hold together never shrinks in a step in which
-  nobody dies. `killed-land.integration.test.ts` checks it on real bots, `src/land.test.ts` has each case, and the
-  benchmark's `--enemies <mode>+cut` (or `+land+cut`) plays it.
+- **The invariant to test with**: with the setting on, no ground held before a step in which nobody dies is held by nobody
+  after it. Compare ground, not the total area all units hold: the cutter's own capture hides the loss in the total.
+  `killed-land.integration.test.ts` checks it on real bots, `src/land.test.ts` has each case, and the benchmark's
+  `--enemies <mode>+cut` (or `+land+cut`) plays it.
 
 ## The wall
 
