@@ -10,6 +10,8 @@ bundle fails to load, and a test comparing the original with itself would pass.
 
 CI runs it on every change to `ts/`, `app2.js`, `index.html` or `assets/`, in the runner's preinstalled Chrome.
 Locally it needs Chrome's stable channel, or `CHROME_PATH` pointing at a Chrome or Chromium binary.
+To keep that or another setting, copy `ts/.env.example` to `ts/.env` and fill in what you need. Every key in it is
+optional, and `git` ignores `.env`.
 
 It serves the repository root, or the directory `DIFFERENTIAL_SITE_ROOT` names. The Pages workflow
 (`.github/workflows/pages.yml`) sets it to the assembled site, so the scenarios are played on the exact files it

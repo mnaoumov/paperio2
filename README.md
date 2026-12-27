@@ -648,6 +648,9 @@ The page loads the reconstruction from `ts/dist/app2.js`, so build it first
 back to the original `app2.js` and says so in the browser console. Add
 `?original` to the URL to run the original on purpose.
 
+The tests and benchmarks take optional settings from `ts/.env`: copy
+`ts/.env.example` to it and fill in what you need.
+
 ## What was changed from the original
 
 - `index.html` was rewritten to remove third-party ad (AdinPlay / GameAds) and

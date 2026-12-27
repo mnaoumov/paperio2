@@ -14,6 +14,7 @@ import type {
   Page
 } from 'puppeteer-core';
 
+import { loadEnvFileIfExists } from '@mnaoumov/typescript-dev-toolkit/env-toggle';
 import {
   readFile,
   writeFile
@@ -46,6 +47,7 @@ export type Variant = 'original' | 'reconstruction';
 export const VARIANTS: readonly Variant[] = ['original', 'reconstruction'];
 
 export const TS_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+loadEnvFileIfExists();
 const SITE_ROOT = resolve(process.env['DIFFERENTIAL_SITE_ROOT'] ?? resolve(TS_ROOT, '..'));
 const MILLISECONDS_PER_SECOND = 1000;
 const FRAMES_PER_SECOND = 60;

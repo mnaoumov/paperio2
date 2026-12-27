@@ -23,6 +23,7 @@ import type {
   Protocol
 } from 'puppeteer-core';
 
+import { loadEnvFileIfExists } from '@mnaoumov/typescript-dev-toolkit/env-toggle';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import {
@@ -197,6 +198,7 @@ async function main(): Promise<void> {
   const [width = 0, height = 0] = values.size.split('x').map(Number);
   const seconds = Number(values.seconds);
   const { origin, server } = await serve();
+  loadEnvFileIfExists();
   const executablePath = process.env['CHROME_PATH'];
   const browser = await launch({
     args: [`--window-size=${String(width)},${String(height)}`, '--ignore-gpu-blocklist', '--enable-gpu-rasterization'],
