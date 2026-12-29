@@ -1,3 +1,3 @@
 import { execFromRoot } from '@mnaoumov/typescript-dev-toolkit/root';
 
-await execFromRoot('czg');
+await execFromRoot('czg', { isInteractive: true });
