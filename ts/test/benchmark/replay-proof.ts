@@ -42,7 +42,7 @@ const AFTER_DEATH_FRAMES = 300;
 const FRAMES_PER_MINUTE = 3600;
 const STEADY_PATTERN: readonly number[] = [1000 / 60];
 const UNEVEN_PATTERN: readonly number[] = [16.7, 16.6, 33.4, 16.7, 50.1, 16.7, 8.3, 16.7];
-/** The in-game recorder's measured rate at 720p30 (AGENTS.md, Bitrate). */
+/** The in-game recorder's measured rate at 720p30 (docs/agents/video-recorder.md, Bitrate). */
 const VIDEO_BYTES_PER_MINUTE = 9.3 * 1024 * 1024;
 const BYTES_PER_KILOBYTE = 1024;
 const MILLISECONDS_PER_SECOND = 1000;
@@ -339,7 +339,7 @@ try {
     process.exitCode = 1;
   }
 
-  // The live canvas's first recorded frame can differ by antialiasing alone (AGENTS.md, Replay logs); any later frame fails.
+  // The live canvas's first recorded frame can differ by antialiasing alone (docs/agents/replay-logs.md); any later frame fails.
   const laterDifferences = result.differingFrames - (result.differences.some(({ frame }) => frame === 0) ? 1 : 0);
   if (laterDifferences > 0 || result.logFrames !== result.liveFrames) {
     process.exitCode = 1;

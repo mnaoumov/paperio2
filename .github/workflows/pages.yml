@@ -39,12 +39,12 @@ jobs:
         working-directory: ts
         run: npm run build
 
-      # Every tracked file except the ts/ project and the workflows, plus the built engine at the path index.html
-      # loads it from.
+      # Every tracked file except the ts/ project, the agents' docs and the workflows, plus the built engine at the path
+      # index.html loads it from.
       - name: Assemble the site
         run: |
           mkdir _site
-          git archive HEAD -- . ':!ts' ':!.github' | tar -x -C _site
+          git archive HEAD -- . ':!ts' ':!docs' ':!.github' | tar -x -C _site
           mkdir -p _site/ts/dist
           cp ts/dist/app2.js _site/ts/dist/app2.js
           cp ts/dist/build.json _site/ts/dist/build.json
