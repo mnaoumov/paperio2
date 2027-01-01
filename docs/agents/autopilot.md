@@ -13,7 +13,7 @@ autopilot* section is the user-facing contract and holds the benchmark table.
   replay of a seed, and shift snapshots. The whitebox works on plain `{ x, y }` copies (`autopilot/plane.ts`).
 - **Hand-over:** a steering `keydown` (any `keyCode` the engine steers on, so the joystick's synthetic events count), a
   touch on the canvas or a trusted `mousedown` on it disengages; `O` (`KeyboardEvent.code`) re-engages. `I` toggles
-  the overlay. The engine steers on arrows/WASD/C and `G` toggles its debug graph; the app uses Z X K P J V M N H L Esc.
+  the overlay. The keys already taken are listed in [input.md](input.md).
   **A mouse that only moves must never take over** (owner, 2026-10-22): the pointer rests over the canvas after the menu's
   click, so the old 6 px move threshold handed every demo to a human who was not steering, and the player flew straight
   until `O`.

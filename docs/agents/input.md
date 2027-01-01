@@ -1,6 +1,7 @@
 # Input, steering and the on-screen joystick
 
 - `joystick.js` + `joystick.css` — hand-written on-screen joystick (added by this repo, not part of the original). See the input contract below. A bottom-left `#joystick-toggle` button and the `J` key show or hide it on any device; the choice is stored in `localStorage` under `paperio2.joystick` (`shown`/`hidden`, every access in try/catch), and with none stored it is shown on touch-likely sessions (coarse pointer, touch support, or a viewport <= 820 px) and hidden otherwise. **The toggle must never take keyboard focus** (`tabIndex = -1`, `preventDefault` on pointer/mouse down, `blur()` after click): the engine reads keys only when `event.target === document.body`, so a focused button silently kills arrow/WASD steering.
+- **Keys already taken:** the engine steers on arrows/WASD/C and `G` toggles its debug graph; the app uses Z X K P J V M N H L O I Esc.
 
 ## Input / steering contract (how the joystick drives the engine)
 
