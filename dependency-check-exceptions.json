@@ -1,7 +1,7 @@
 [
   {
     "advisory": "GHSA-qjx8-664m-686j",
-    "reason": "js-cookie is held at 2.2.1 on purpose: the reconstruction matches the shipped app2.js, which inlined js-cookie 2.2.x, and the fix is only in the 3.x major, which removes getJSON and changes how set writes objects. Both set call sites pass a local attributes literal, so no hostile value reaches assign(). See ts/pinned-versions.json and AGENTS.md.",
+    "reason": "js-cookie is held at 2.2.1 on purpose: the reconstruction matches the shipped app2.js, which inlined js-cookie 2.2.x, and the fix is only in the 3.x major, which removes getJSON and changes how set writes objects. Both set call sites pass a local attributes literal, so no hostile value reaches assign(). See ts/pinned-versions.json and docs/agents/dependencies.md.",
     "expires": "2027-06-07"
   },
   {

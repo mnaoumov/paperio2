@@ -3,7 +3,7 @@
 // toggles on keydown/keyup — and only when `event.target === document.body`.
 // So instead of reaching into the obfuscated engine, we synthesize the same
 // arrow-key events on document.body and let the game react as if a keyboard
-// were used. See CLAUDE.md for how this contract was determined.
+// were used. See docs/agents/input.md for how this contract was determined.
 //
 // The engine's keyboard steering SUMS the held direction flags into a vector,
 // so holding two adjacent arrows (e.g. up + right) yields a diagonal heading.
